@@ -70,7 +70,7 @@ class People:
         self.friends, self.blocked, self.read = {}, set(), collections.deque(maxlen=2000)
         self.relays, self.known, self.room = [], {}, []  # known: {key: {"name", "avatar", "seen", "mood", "until"}}
         self.lately, self.heard_ids, self.guard = collections.defaultdict(list), collections.OrderedDict(), threading.Lock()
-        self.beat_at = self.typed_at = 0
+        self.beat_at = self.due = self.typed_at = 0  # due: when to give the next sign of life
         self.opened_before = set()  # letters from last time, which the relays send again
         self.load()
 
@@ -175,11 +175,12 @@ class People:
     def beat(self, mood="here"):
         """A sign of life."""
         self.beat_at = time.time()
+        self.due = self.beat_at + BEAT
         self.publish(HERE, json.dumps({"name": self.name, "avatar": self.avatar, "mood": mood}, ensure_ascii=False), [["t", ROOM]])
 
     def tick(self):
         """Once in a few seconds."""
-        if self.key and self.relays and time.time() - self.beat_at > BEAT and self.online():
+        if self.key and self.relays and time.time() > self.due and self.online():
             self.beat()
         return True
 
@@ -332,8 +333,8 @@ class People:
         person = self.known[who]
         person["seen"], person["named"] = now, max(person["named"], e["created_at"])
         person["until"] = now + 6 if found.get("mood") == "typing" else person["until"]
-        if not was and now - self.beat_at > 10:  # so that a newcomer sees us before our next sign of life
-            self.beat_at = now - BEAT + random.uniform(1, 6)
+        if not was:  # a newcomer can't have seen our last sign of life. Not all at once, and not too often
+            self.due = min(self.due, max(now + random.uniform(1, 4), self.beat_at + 5))
         self.changed("list" if new or not was else "mood")
 
     def present(self, who):

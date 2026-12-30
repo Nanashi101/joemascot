@@ -152,9 +152,11 @@ class Meetings(unittest.TestCase):
             made.join(name, 7)
         return made
 
-    def until(self, true, seconds=8):
+    def until(self, true, seconds=15):
         end = time.monotonic() + seconds
         while time.monotonic() < end:
+            for one in self.everybody:
+                one.tick()
             if true():
                 return
             try:
@@ -176,6 +178,14 @@ class Meetings(unittest.TestCase):
         quiet.start()
         quiet.tick()
         self.assertEqual((quiet.relays, quiet.say("hi"), quiet.join(" ", 1), self.post.guests), ([], False, False, []))
+
+    def test_joining_right_after_each_other(self):
+        """Ada's sign of life was over before Bo listened, so she has to give another one."""
+        ada = self.person("ada")
+        self.until(ada.online)
+        self.settle()
+        bo = self.person("bo")
+        self.until(lambda: ada.here() == [bo.me] and bo.here() == [ada.me])
 
     def test_global(self):
         ada, bo = self.person("ada"), self.person("bo")
