@@ -7,6 +7,12 @@ list and your pomodoros, and answers questions with an AI that runs on your own 
 
 He is fan art of **Nyanko-sensei** from *Natsume's Book of Friends* by Yuki Midorikawa. See [Credits](#credits).
 
+<img src="docs/talking.png" width="460" alt="Joe on the desktop, saying: Sam, it's sunny in Rabat. Go outside, one of us should.">
+
+| The chat | His widget |
+|---|---|
+| <img src="docs/chat.png" width="600" alt="The big chat window. Joe answers a question about purring, adds a sarcastic remark, and reads along while you type"> | <img src="docs/widget.png" width="230" alt="The widget with a question box, weather, music, pomodoro, calendar and to-do list"> |
+
 There are two of him:
 
 - **Desktop Joe** sits on your desktop, and does everything below.
