@@ -14,6 +14,7 @@ from cat import HEIGHT, JOE_WIDTH, MARGIN, NAME, Cat, Gdk, Gio, GLib, Gtk, only_
 from assistant import PAUSE, POMODORO, REWRITE, Assistant, Notes, agenda, reminder
 from chat import PAPERS, WEB, WRITE, Chats, Talk, tidy
 import autosave
+from avatars import Guest
 from care import Care
 from exam import Exam
 import history
@@ -24,6 +25,8 @@ from memory import Memory
 from music import Music
 import personality
 from me import ME
+from meeting import Meeting
+from people import GLOBAL, People
 from reflect import Learned, remembered
 from services import CITY, FOCUS, Pomodoro, Todo, get_weather, in_background
 import sounds
@@ -66,6 +69,7 @@ class DesktopJoe(Cat):
         self.sounds, self.care = sounds.Sounds(), Care(data_file("care.json"))
         self.exam, self.friends = Exam(data_file("exam.json")), Friends(data_file("friends.json"))
         self.guests, self.visitor, self.again = [], None, False
+        self.people, self.meeting, self.called = People(data_file("people.json"), GLib.idle_add, self.people_changed), None, {}
         self.pomo.on_quit = lambda: self.care.count("quit", time.time())
         self.todo.on_done = lambda: self.care.count("done", time.time())
         self.platform = None
@@ -75,7 +79,7 @@ class DesktopJoe(Cat):
         self.nudge_at = time.time() + NUDGE_EVERY
         super().__init__()
         self.set_title("desktop joe")
-        self.connect("destroy", lambda *_: (self.pomo.save(time.time()), self.brain.stop(), self.music.stop(), self.sounds.stop(), self.quitting()))
+        self.connect("destroy", lambda *_: (self.pomo.save(time.time()), self.brain.stop(), self.music.stop(), self.sounds.stop(), self.people.stop(), self.quitting()))
         self.popup = Widget(self.todo, self.pomo, self.animate, self.closed, self.ask, self.go_big)
         GLib.timeout_add_seconds(1, self.tick)
         self.code_problem = ""
@@ -84,6 +88,8 @@ class DesktopJoe(Cat):
         GLib.timeout_add_seconds(NEWS_EVERY, self.look_for_news)
         GLib.timeout_add_seconds(90, lambda: self.look_for_news() and False)
         GLib.timeout_add_seconds(5 * 60, self.feel)
+        GLib.timeout_add_seconds(3, self.people.tick)
+        self.people.start()
         self.update_weather()
 
     # --- weather --------------------------------------------------------------
@@ -216,7 +222,7 @@ class DesktopJoe(Cat):
     def menu_items(self):
         return [(f"Give him a fish ({self.care.fish})", lambda: self.say(self.feed())),
                 (f"Turn his sounds {'off' if sounds.allowed() else 'on'}", lambda: self.say(self.switch_sounds())),
-                ("Update Joe", self.update)] + super().menu_items()
+                ("People", self.meet_people), ("Update Joe", self.update)] + super().menu_items()
 
     # --- updating -------------------------------------------------------------
     def look_for_news(self):
@@ -255,7 +261,31 @@ class DesktopJoe(Cat):
                 self.visitor = None
                 GLib.timeout_add(800, lambda: self.welcome() and False)
             self.noise("knock")
-            self.visitor = Visitor(self, letter["from"], letter["text"], left)
+            self.visitor = (Guest(self, letter["avatar"], letter["from"], letter["text"], left) if "avatar" in letter
+                            else Visitor(self, letter["from"], letter["text"], left))
+
+    # --- other people ---------------------------------------------------------
+    def meet_people(self, at=None):
+        when = Gtk.get_current_event_time()
+        if not self.meeting:
+            self.meeting = Meeting(self.people)
+        self.meeting.open_up(when, at)
+
+    def people_changed(self, what):
+        if self.meeting:
+            self.meeting.changed(what)
+        friend, now = self.people.friends.get(what), time.time()
+        if not friend or not friend["new"] or self.meeting and self.meeting.watching(what):
+            return
+        if now - self.called.get(what, 0) < 120:
+            return  # he came over a moment ago
+        self.called[what] = now
+        if friend["state"] == "asks":
+            self.say(f"{NAME}, {friend['name']} wants to talk to you. Write /people")
+        else:
+            text = friend["messages"][-1]["text"].replace("\n", " ")
+            self.guests.append({"from": friend["name"], "avatar": friend["avatar"], "text": text[:90] + ("..." if len(text) > 90 else "")})
+            self.welcome()
 
     def go_visit(self, visit):
         name, text = visit
@@ -305,6 +335,7 @@ class DesktopJoe(Cat):
             self.platform.on_answer = self.answered
             self.platform.on_leave = self.reflect
             self.platform.on_close = self.keep_chats
+            self.platform.on_people = self.meet_people
         when = Gtk.get_current_event_time()
         window = self.get_window()
         if not when and hasattr(window, "get_xid"):  # opened from the app menu, not by a click on Joe
@@ -393,7 +424,7 @@ class DesktopJoe(Cat):
         if noted:
             return noted
         if line.startswith("/"):
-            return f"I don't know {line.split()[0]}. I know /music, /memory, /personality, /learned, /web_search, /wiki, /tavily, /write, /papers, /exam, /week, /fish, /sounds, /friends, /visit and /update."
+            return f"I don't know {line.split()[0]}. I know /music, /memory, /personality, /learned, /web_search, /wiki, /tavily, /write, /papers, /exam, /week, /fish, /sounds, /friends, /visit, /people, /global and /update."
         listed = agenda(line, self.todo.open(), now)
         if listed:
             return listed
@@ -429,6 +460,18 @@ class DesktopJoe(Cat):
         if command == "/week":
             monday = datetime.date.today() - datetime.timedelta(days=datetime.date.today().weekday())
             return self.care.report(monday, self.pomo.days, not personality.spoken())
+        if command in ("/people", "/global"):
+            self.meet_people(GLOBAL if command == "/global" else None)
+            return "Be nice. Or don't, I'm not your mother."
+        if command.startswith("/global "):
+            if not self.people.joined():
+                self.meet_people(GLOBAL)
+                return "Choose a name first."
+            return "Said." if self.people.say(line.strip()[8:]) else "Say what?"
+        if command == "/leave":
+            if not self.people.joined():
+                return "You never joined."
+            return "Open /people, press your own name, and choose Leave for good."
         if command == "/update":
             return self.update()
         if command.split()[:1] == ["/sounds"]:

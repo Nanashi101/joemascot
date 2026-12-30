@@ -48,7 +48,7 @@ def problem(changes, private=()):
 
 def tests_pass(folder):
     try:
-        run(*() if WINDOWS else ("nice",), sys.executable, "-W", "ignore", "-m", "unittest", "-q", "test_desktop",
+        run(*() if WINDOWS else ("nice",), sys.executable, "-W", "ignore", "-m", "unittest", "-q", "test_desktop", "test_people",
             *("test_hook",) if LINUX else (), folder=folder, seconds=120)
         return True
     except subprocess.SubprocessError:

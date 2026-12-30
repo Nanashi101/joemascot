@@ -22,7 +22,7 @@ jobs:
       - name: Tests
         if: always()
         shell: powershell
-        run: C:\msys64\ucrt64\bin\python.exe -X utf8 -W ignore -m unittest test_desktop
+        run: C:\msys64\ucrt64\bin\python.exe -X utf8 -W ignore -m unittest test_desktop test_people
       - name: Check his windows and the AI
         if: always()
         shell: powershell
@@ -55,7 +55,7 @@ jobs:
           JOE_HOME="$PWD" bash install.sh
       - name: Tests
         if: always()
-        run: /opt/homebrew/bin/python3 -W ignore -m unittest test_desktop
+        run: /opt/homebrew/bin/python3 -W ignore -m unittest test_desktop test_people
       - name: Check his windows and the AI
         if: always()
         run: mkdir -p shots; /opt/homebrew/bin/python3 check.py shots
@@ -79,7 +79,7 @@ jobs:
           JOE_HOME="$PWD" xvfb-run -a bash install.sh
       - name: Tests
         if: always()
-        run: xvfb-run -a dbus-run-session /usr/bin/python3 -W ignore -m unittest test_desktop test_hook
+        run: xvfb-run -a dbus-run-session /usr/bin/python3 -W ignore -m unittest test_desktop test_people test_hook
       - name: Check his windows and the AI
         if: always()
         run: mkdir -p shots; xvfb-run -a dbus-run-session /usr/bin/python3 check.py shots

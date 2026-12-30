@@ -51,6 +51,7 @@ He looks up while he thinks, hums while he writes, and falls asleep when nothing
 | `/exam` | Questions from the file in this chat. `/exam list` shows your courses |
 | `/fish`, `/week` | Feed him, or see your week so far |
 | `/friends`, `/friend`, `/visit` | Your code, adding a friend, and sending Joe over |
+| `/people`, `/global Hello` | Chat with everybody who has a Joe, or with one person in private |
 | `/sounds on` or `off`, `/update` | His noises, and getting the newest version |
 
 A right click on Joe has the fish, the sounds and the update too.
@@ -182,6 +183,17 @@ for up to 12 hours. It is encrypted with your friend's code, so ntfy.sh can't re
 the time. Anyone who has your code can send you a message and read the ones waiting for you, so give it only to friends.
 `/friends new` makes a new one.
 
+**Global and private chats** are off until you choose a name in `/people` and press Join. They use [Nostr](https://nostr.com), an open
+protocol, over four public relays (the list is at the top of `nostr.py`). There is no account and no server of ours:
+- Global is public and nobody moderates it. Relays keep what is written, anybody can read it, and deleting is only a request.
+- Your name, avatar and public code are public, and so is when you are online. Don't use your full name.
+- Private messages are encrypted for the other person (NIP-44) and wrapped (NIP-17, NIP-59). Relays see who receives a message,
+  but not who sent it or what it says. They also see your internet address.
+- The encryption passes the official test values, but it was written for this project and no expert has reviewed it. Don't use it
+  for secrets that could hurt you.
+- Your key and private chats are in `people.json` in Joe's data folder, readable only by your user. Whoever has the key can write as you.
+  These chats are never copied to GitHub, and Joe's AI doesn't read them.
+
 ## Changing Joe
 
 Joe can commit and push his own code. Switch it on in your copy with `git config joe.autosave true`. He then does it on the
@@ -191,7 +203,7 @@ Joe can commit and push his own code. Switch it on in your copy with `git config
 ## Tests
 
 ```
-python3 -m unittest test_desktop test_hook
+python3 -m unittest test_desktop test_people test_hook
 ```
 
 GitHub also installs and starts Joe on Windows, macOS and Ubuntu whenever the code changes.

@@ -513,6 +513,42 @@ class Cat(Gtk.Window):
             cr.set_source_rgb(*color)
             PangoCairo.show_layout(cr, layout)
 
+    # The parts that make Joe look like Joe. avatars.py has others.
+    def outline(self, cr):
+        head_path(cr)
+
+    def draw_coat(self, cr):
+        head_path(cr)
+        cr.set_source_rgb(*BODY)
+        cr.fill()
+
+        # Forehead patch: orange on the left, grey on the right.
+        cr.save()
+        head_path(cr)
+        cr.clip()
+        for color, left in zip(self.patch, (28, 50)):
+            cr.save()
+            cr.rectangle(left, 0, 22, 60)
+            cr.clip()
+            cr.move_to(33, 8)
+            cr.curve_to(28, 26, 28, 43, 40, 44)
+            cr.curve_to(46, 45, 54, 45, 60, 44)
+            cr.curve_to(72, 43, 72, 26, 67, 8)
+            cr.close_path()
+            cr.set_source_rgb(*color)
+            cr.fill()
+            cr.restore()
+        cr.restore()
+
+    def draw_cheek(self, cr):
+        """His whiskers on one side, x measured from the middle of the face."""
+        cr.set_source_rgb(*RED)
+        cr.set_line_width(2.4)
+        for x1, y1, x2, y2 in ((37, 62, 40, 57), (35, 69, 41, 67), (33, 75, 38, 77)):
+            cr.move_to(x1, y1)
+            cr.line_to(x2, y2)
+            cr.stroke()
+
     def draw_joe(self, cr):
         t = (time.monotonic() - self.hop_began) / 0.36
         hop = 10 * math.sin(math.pi * t) if 0 <= t < 1 else 0
@@ -536,33 +572,12 @@ class Cat(Gtk.Window):
 
         alert = self.alert.value
         if alert > 0.01:
-            head_path(cr)
+            self.outline(cr)
             cr.set_source_rgba(*AMBER, alert)
             cr.set_line_width(12)
             cr.stroke()
-        head_path(cr)
-        cr.set_source_rgb(*BODY)
-        cr.fill()
-
-        # Forehead patch: orange on the left, grey on the right.
-        cr.save()
-        head_path(cr)
-        cr.clip()
-        for color, left in zip(self.patch, (28, 50)):
-            cr.save()
-            cr.rectangle(left, 0, 22, 60)
-            cr.clip()
-            cr.move_to(33, 8)
-            cr.curve_to(28, 26, 28, 43, 40, 44)
-            cr.curve_to(46, 45, 54, 45, 60, 44)
-            cr.curve_to(72, 43, 72, 26, 67, 8)
-            cr.close_path()
-            cr.set_source_rgb(*color)
-            cr.fill()
-            cr.restore()
-        cr.restore()
-
-        head_path(cr)
+        self.draw_coat(cr)
+        self.outline(cr)
         cr.set_source_rgb(*INK)
         cr.set_line_width(2.6)
         cr.stroke()
@@ -575,12 +590,7 @@ class Cat(Gtk.Window):
             cr.translate(0.5 * self.look.value * side, self.look_y.value)  # the face turns a little too
             self.draw_eye(cr, side)
             cr.restore()
-            cr.set_source_rgb(*RED)
-            cr.set_line_width(2.4)
-            for x1, y1, x2, y2 in ((37, 62, 40, 57), (35, 69, 41, 67), (33, 75, 38, 77)):
-                cr.move_to(x1, y1)
-                cr.line_to(x2, y2)
-                cr.stroke()
+            self.draw_cheek(cr)
             cr.restore()
         cr.translate(0.5 * self.look.value, 0.7 * self.look_y.value)
         self.draw_mouth(cr)

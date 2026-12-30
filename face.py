@@ -5,12 +5,13 @@ import time
 from cat import FLOOR, INK, JOE_WIDTH, SCAN, STATES, Cat, GLib, Gtk, Tween
 
 FRAME = 60  # milliseconds between pictures; the AI needs the processor more than he does
-MOODS = ("still", "typing", "thinking", "humming")
+MOODS = ("still", "typing", "thinking", "humming", "asleep", "glad")
 
 
 class Portrait:
     """Joe without a window of his own, drawn by the same code as the real one."""
-    draw_joe, draw_eye = Cat.draw_joe, Cat.draw_eye
+    draw_joe, draw_eye, outline, draw_coat, draw_cheek = Cat.draw_joe, Cat.draw_eye, Cat.outline, Cat.draw_coat, Cat.draw_cheek
+    draw_bubble, flipped, glad = Cat.draw_bubble, False, False
     hop_began = -9.0
     patch, sulky = Cat.patch, False
 
@@ -21,7 +22,7 @@ class Portrait:
         self.look, self.look_y = Tween(0), Tween(0)
 
     def draw_mouth(self, cr):
-        state, self.state = self.state, "working"  # he hums with his mouth closed
+        state, self.state = self.state, "working" if self.state == "done" else self.state  # he hums with his mouth closed
         Cat.draw_mouth(self, cr)
         self.state = state
 
@@ -32,22 +33,23 @@ class Portrait:
         return None
 
     def happy(self):
-        return False
+        return self.glad
 
     def breath(self, seconds=3.6):
-        return 0
+        return math.sin(2 * math.pi * time.monotonic() / seconds) if self.state == "sleep" else 0
 
 
 class Face(Gtk.DrawingArea):
-    def __init__(self, size, mood="still"):
-        """size is the width of his head. Beside it is room for thoughts and notes."""
+    def __init__(self, size, mood="still", who=None, name="Joe", tight=False):
+        """size is the width of his head. Beside it is room for thoughts and notes, unless it is tight.
+        who: a Creature from avatars.py instead of Joe."""
         super().__init__(halign=Gtk.Align.START, valign=Gtk.Align.END)
-        self.size, self.joe, self.mood, self.timer = size, Portrait(), "", 0
+        self.size, self.joe, self.mood, self.timer, self.name = size, who or Portrait(), "", 0, name
         self.step, self.up, self.began = 0, Tween(1), time.monotonic()
         self.animate = Gtk.Settings.get_default().get_property("gtk-enable-animations")
         self.set_has_window(False)  # so what lies under him can still be clicked and selected
-        self.set_size_request(int(size * (1.1 if mood == "typing" else 1.75)), int(size * 1.05))
-        self.get_accessible().set_name("Joe")
+        self.set_size_request(int(size * (1.1 if mood == "typing" or tight else 1.75)), int(size * 1.05))
+        self.get_accessible().set_name(name)
         self.connect("draw", self.on_draw)
         self.connect("map", lambda *_: self.run())
         self.connect("unmap", lambda *_: self.stop())
@@ -57,10 +59,15 @@ class Face(Gtk.DrawingArea):
         if mood == self.mood:
             return
         self.mood, self.began = mood, time.monotonic()
-        self.joe.state = "done" if mood == "humming" else "working"  # humming with his eyes closed
+        self.joe.state = {"humming": "done", "asleep": "sleep"}.get(mood, "working")  # humming with his eyes closed
+        self.joe.glad = mood == "glad"
+        self.joe.lid.to(0 if mood == "asleep" else 1, 0.3)
+        self.joe.stretch.to(0.9 if mood == "asleep" else 1, 0.3)
+        if mood == "glad" and self.animate:
+            self.joe.hop_began = time.monotonic()
         self.joe.look.to(4 if mood == "thinking" else 0, 0.3)
         self.joe.look_y.to({"thinking": -4, "typing": 3}.get(mood, 0), 0.3)
-        self.set_tooltip_text({"thinking": "Joe is thinking", "humming": "Joe is writing"}.get(mood, "Joe"))
+        self.set_tooltip_text({"thinking": f"{self.name} is thinking", "humming": f"{self.name} is writing"}.get(mood, self.name))
         self.run()
 
     # --- while you type -------------------------------------------------------
@@ -80,7 +87,8 @@ class Face(Gtk.DrawingArea):
     # --- drawing --------------------------------------------------------------
     def moving(self):
         return (self.mood in ("thinking", "humming") and self.animate
-                or any(t.moving for t in (self.up, self.joe.look, self.joe.look_y)))
+                or time.monotonic() - self.joe.hop_began < 0.4
+                or any(t.moving for t in (self.up, self.joe.look, self.joe.look_y, self.joe.lid, self.joe.stretch)))
 
     def run(self):
         self.queue_draw()

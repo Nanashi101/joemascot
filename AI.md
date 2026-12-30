@@ -365,6 +365,23 @@ you don't know, and `stop` ends it.
   `~/.local/share/joemascot/care.json`, only on this computer.
 - `/sounds off` makes him silent. He is always silent while he plays music.
 
+## Talking with other people
+
+Write `/people`, or press People in the big window. Choose a name and one of the animals, then press Join.
+
+- **Global** (`/global`) is one room for everybody who has a Joe. The list on the left shows who is online. `/global Hello` says
+  something without opening the window.
+- **Private**: press somebody in the list, or their name above a message, and write. Your first message is a question. They can
+  accept it, delete it or block you, and until then you can send three.
+- **Finding somebody**: the search field takes a part of a name, the short code like `#1a2b3c4d`, or the whole code that starts with
+  `npub1`. Two people can have the same name, so compare the code.
+- **Your own code** is in your profile. Press your name at the top left.
+- **The animals** do what Joe does: they read along while you write, hum while the other one writes, hop when you send something, and
+  sleep when somebody is offline. When a private message arrives and the window is closed, their animal visits your Joe with it.
+- **Block** hides somebody for you everywhere. **Leave for good**, in your profile, deletes your key and chats and takes you off the list.
+
+A message waits about a week for somebody who is offline. README.md explains who can see what.
+
 ## Visits
 
 1. Both of you write `/friends` to get your code.

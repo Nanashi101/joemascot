@@ -30,7 +30,20 @@ CSS = b"""
 .joe .quote { border-left: 3px solid #EE9A3A; padding: 2px 8px; }
 .joe button.link label { color: #2458A6; }
 .joe button:checked { background: #EE9A3A; }
+.joe .top { border-bottom: 1px solid #17181A; padding: 8px 12px; }
+.joe .top button { padding: 2px 8px; border-color: #17181A; }
 """
+
+
+def dress(window):
+    """The look of the big windows, for the whole screen."""
+    if not dress.done:
+        dress.done = Gtk.CssProvider()
+        dress.done.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(window.get_screen(), dress.done, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+
+
+dress.done = None
 
 
 def right_to_left(words):
@@ -42,9 +55,7 @@ class Platform(Gtk.Window):
         super().__init__(title="Joe")
         self.talk, self.obey, self.chat, self.live, self.sure = talk, obey, talk.chats.new(), None, None
         self.set_default_size(920, 660)
-        style = Gtk.CssProvider()
-        style.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_screen(self.get_screen(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        dress(self)
         self.connect("delete-event", lambda *_: (self.hide(), self.on_leave(self.chat), self.on_close()) and True)
         self.connect("key-press-event", self.on_key)
         both = styled(Gtk.Box(), "joe", "big")
@@ -79,6 +90,7 @@ class Platform(Gtk.Window):
         self.sarcasm = button("", self.switch_sarcasm, "wide", hint="Joe's remarks after an answer")
         side.pack_end(self.sarcasm, False, False, 0)
         side.pack_end(button("What Joe knows", self.show_memory, "wide", hint="Everything Joe remembers about you"), False, False, 0)
+        side.pack_end(button("People", lambda: self.on_people(), "wide", hint="Global chat, and private chats with other people"), False, False, 0)
         self.show_sarcasm()
         return side
 
@@ -375,6 +387,9 @@ class Platform(Gtk.Window):
 
     def on_leave(self, chat):
         """For desktop Joe, who thinks about the chat you leave."""
+
+    def on_people(self):
+        """For desktop Joe, who opens the window with other people."""
 
     def on_close(self):
         """For desktop Joe, who keeps a copy of your chats."""
