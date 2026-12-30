@@ -13,6 +13,15 @@ He is fan art of **Nyanko-sensei** from *Natsume's Book of Friends* by Yuki Mido
 |---|---|
 | <img src="docs/chat.png" width="600" alt="The big chat window. Joe answers a question about purring, adds a sarcastic remark, and reads along while you type"> | <img src="docs/widget.png" width="230" alt="The widget with a question box, weather, music, pomodoro, calendar and to-do list"> |
 
+Talk with other people who have a Joe, together or in private. Everybody picks an animal, and it does what Joe does: it reads along,
+hums while its owner writes, and sleeps when they are offline.
+
+| Global | A private chat |
+|---|---|
+| <img src="docs/people-global.png" width="430" alt="The global chat. Five other people are online, each with an animal as avatar, and they joke about Joe. A line at the bottom says that grumpy-fox is writing"> | <img src="docs/people-private.png" width="430" alt="A private chat with noor, a panda who hums while writing. The two plan to study together"> |
+
+<img src="docs/people-join.png" width="430" alt="Choosing a name and one of twelve animals before joining, with a notice that Global is public">
+
 There are two of him:
 
 - **Desktop Joe** sits on your desktop, and does everything below.
@@ -33,6 +42,7 @@ There are two of him:
 | **Exam mode** | Quizzes you on your own notes, and asks again just before you would forget |
 | **Fish and petting** | A finished pomodoro earns him a fish. Stroke his head and he purrs. Ignore him for three days and he sulks |
 | **Visits** | Your Joe hops over to a friend's screen with a message |
+| **Global and private chats** | With other people who have a Joe, over the open protocol Nostr. Off until you join. See [Your data](#your-data) |
 | **Weekly report** | On Sunday evening, in his own tone |
 | **Languages** | Answers in the language you write in. Spelling mistakes get a red line |
 
