@@ -24,10 +24,13 @@
   & "$msys\usr\bin\bash.exe" -lc "pacman -S --needed --noconfirm git $parts"
   Must "Installing Joe's parts"
 
+  $before = $env:Path
+  $env:Path = "$msys\usr\bin;$before"  # git needs its neighbours to reach the internet
   $git = "$msys\usr\bin\git.exe"; $python = "$msys\ucrt64\bin\python.exe"
   if (Test-Path "$joe\.git") { & $git -C $joe pull --ff-only; Must 'Updating Joe' }
   elseif (Test-Path $joe) { throw "There is already something else in $joe. Move it, and run this again." }
   else { & $git clone --quiet https://github.com/Nanashi101/joemascot.git $joe; Must 'Downloading Joe' }
+  $env:Path = $before
 
   $answers = @(if ($env:JOE_ANSWERS) { $env:JOE_ANSWERS -split ' ' })
   $brain = @(if ($env:JOE_BRAIN) { $env:JOE_BRAIN })

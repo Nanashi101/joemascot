@@ -7,11 +7,14 @@
 import argparse
 import json
 import os
+import sys
 import urllib.parse
 import urllib.request
 
-import me
-import personality
+GIVEN = sys.argv[1:]  # GTK, which comes with the next lines, takes --name for itself
+
+import me  # noqa: E402
+import personality  # noqa: E402
 
 
 def find(city):
@@ -33,7 +36,7 @@ def ask(question, normal):
 def main():
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument("--name"), options.add_argument("--city"), options.add_argument("--manners", choices=("rude", "polite"))
-    given = options.parse_args()
+    given = options.parse_args(GIVEN)
     about = dict(me.ME)
     about["name"] = (given.name or ask("What should Joe call you?", about["name"]))[:40]
     while True:

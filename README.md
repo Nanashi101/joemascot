@@ -2,13 +2,15 @@
 
 # Joe
 
-Joe is a small, sarcastic cat who lives on a Linux desktop. He tells you the weather, plays your music, keeps your to-do
+Joe is a small, sarcastic cat who lives on your desktop, on Windows, macOS or Linux. He tells you the weather, plays your music, keeps your to-do
 list and your pomodoros, and answers questions with an AI that runs on your own laptop.
+
+He is fan art of **Nyanko-sensei** from *Natsume's Book of Friends* by Yuki Midorikawa. See [Credits](#credits).
 
 There are two of him:
 
 - **Desktop Joe** sits on your desktop, and does everything below.
-- **Terminal Joe** appears next to Claude Code, only while you are in its terminal tab. He shows what it is doing, how long
+- **Terminal Joe** (Linux only) appears next to Claude Code, only while you are in its terminal tab. He shows what it is doing, how long
   the chat has been open and your usage limits, and has Allow and Deny buttons for its questions.
 
 ## What desktop Joe does
@@ -41,69 +43,74 @@ He looks up while he thinks, hums while he writes, and falls asleep when nothing
 
 ## Install
 
-Joe is made for Linux with GNOME (built and tested on Ubuntu 22.04). There is no native version for Windows or macOS: he
-uses GTK, D-Bus and Linux's accessibility service. There he runs inside a Linux system, as described below.
+Each installer asks for your name, your city, and whether Joe may be rude. It then downloads an AI that fits your computer.
+Run the same line again to update Joe. Your chats and settings stay.
 
-### Linux
+### Windows 10 or 11
 
-**1. Joe**
-
-```
-sudo apt install git python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-atspi-2.0 gir1.2-gstreamer-1.0 \
-                 gstreamer1.0-plugins-good gstreamer1.0-pulseaudio libenchant-2-2 hunspell-en-us
-git clone https://github.com/Nanashi101/joemascot.git ~/joemascot && cd ~/joemascot
-python3 launcher.py        # adds Joe to your apps
-python3 hook.py install    # optional: terminal Joe, for Claude Code
-```
-
-**2. The AI** (1.3 GB to download, and about 2 GB of memory while he thinks)
+Open **PowerShell** from the Start menu and paste:
 
 ```
-mkdir -p ~/.local/share/joemascot/ai/engine && cd ~/.local/share/joemascot/ai
-curl -L https://github.com/ggml-org/llama.cpp/releases/download/b13810/llama-b13810-bin-ubuntu-x64.tar.gz | tar xz --strip-components=1 -C engine
-curl -L -o model.gguf https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf
+irm https://raw.githubusercontent.com/Nanashi101/joemascot/main/install.ps1 | iex
 ```
 
-On an ARM processor, write `arm64` instead of `x64`. Without this step everything works except the chat.
+It installs [MSYS2](https://www.msys2.org), which has the parts Joe is built on. Windows asks for permission once. Then open
+**Joe** from the desktop or the Start menu.
 
-**3. You.** Tell Joe your name and city in `~/.config/joemascot/me.json`:
+### macOS (M chip)
+
+Install [Homebrew](https://brew.sh) if you don't have it. Then open **Terminal** and paste:
 
 ```
-{"name": "Sam", "city": "Rabat", "latitude": 34.02, "longitude": -6.84}
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nanashi101/joemascot/main/install.sh)"
 ```
 
-### Windows
+Then open **Joe** from the Applications folder in your home folder, or with Spotlight. Macs with an Intel chip don't work: the
+parts Joe is built on are no longer made for them.
 
-*Not tested yet.* You need Windows 11, or Windows 10 build 19044 or newer. Windows can show Linux programs next to its own
-through [WSL](https://learn.microsoft.com/windows/wsl/tutorials/gui-apps).
+### Ubuntu
 
-1. Open PowerShell as administrator, run this, and restart the computer:
-   ```
-   wsl --install -d Ubuntu-22.04
-   ```
-   If you already have WSL, run `wsl --update` first.
-2. Open **Ubuntu** from the Start menu and follow the three Linux steps above.
-3. Start Joe there with `python3 ~/joemascot/desktop.py`
-4. For your music: `ln -s /mnt/c/Users/YOUR-NAME/Music ~/Music`
+Use the same line as for macOS, without Homebrew. Made on Ubuntu 22.04 with GNOME.
 
-Expect differences: Joe may not stay on top of Windows programs, his see-through parts may not be see-through, and he can't
-control Windows music players or notice which terminal tab you are in.
+### The AI adapts to your computer
 
-### macOS
+| Brain | Download | Chosen for |
+|---|---|---|
+| `small` | 0.5 GB | Less than 6 GB of memory, or an old processor. He makes many more mistakes |
+| `medium` | 1.3 GB | Most laptops |
+| `large` | 2.7 GB | 16 GB of memory, with an M chip or a strong processor |
 
-*Not tested yet.* Joe runs in a virtual machine with Ubuntu, so he lives in that window and not on the Mac's own desktop.
+The installer measures how fast he writes, and takes a smaller brain if it is too slow. He uses half of the processor, only
+loads the AI when you ask something, and frees the memory after five quiet minutes. To choose yourself:
+`python3 brain.py small`
 
-1. Install [UTM](https://mac.getutm.app), which is free.
-2. Make an Ubuntu 22.04 machine with the desktop, following [UTM's guide](https://docs.getutm.app/guides/ubuntu/). Give it at
-   least 4 GB of memory and 20 GB of disk.
-3. In that Ubuntu, follow the three Linux steps above. On a Mac with an M chip, use `arm64` for the AI.
+### What works where
+
+| | Linux | Windows | macOS |
+|---|---|---|---|
+| Chat, memory, web search, to-do, pomodoro, weather, his own music | yes | yes | yes |
+| Controls other players, such as Spotify | yes | no | no |
+| Terminal Joe, for Claude Code | yes | no | no |
+
+### If something is wrong
+
+Run his self-check in the `joemascot` folder. It says which part fails:
+
+```
+C:\msys64\ucrt64\bin\python.exe -X utf8 check.py      # Windows
+/opt/homebrew/bin/python3 check.py                    # macOS
+python3 check.py                                      # Linux
+```
 
 ### Optional
 
-- French and Arabic spelling: `sudo apt install hunspell-fr hunspell-ar`
+- Another name, city or manners: `python3 welcome.py`
 - Tavily search: put your key in `~/.config/joemascot/search-key`
-- A private copy of your chats on GitHub: `python3 history.py setup` (needs the `gh` program, logged in)
-- His eyes follow the mouse everywhere: install the small GNOME extension in `gnome/`
+- A private copy of your chats on GitHub: `python3 history.py setup` (needs `git` and the `gh` program, logged in)
+- Linux: French and Arabic spelling with `sudo apt install hunspell-fr hunspell-ar`, terminal Joe with `python3 hook.py install`,
+  and eyes that follow the mouse everywhere with the small GNOME extension in `gnome/`
+
+On Windows, write `C:\msys64\ucrt64\bin\python.exe -X utf8` instead of `python3`.
 
 ## How it works
 
@@ -116,7 +123,7 @@ you type ──> desktop.py ──> is it a command, a reminder, a note?  ──
                        the notes that fit, pieces of your files or web results
                                     │
                                     v
-                       assistant.py ──> llama-server, on a private socket
+                       assistant.py ──> llama-server, on a private socket (*)
                                     │
                                     v
                        checks on the answer ──> the chat, word by word
@@ -129,6 +136,8 @@ loads with the first question and leaves the memory after five quiet minutes.
 GNOME on Wayland blocks clicks on anything behind a window, even behind see-through parts. So Joe and his speech bubble are
 two windows, each only as big as what you see.
 
+(*) On Windows, a port that only this computer can reach, with a random password.
+
 | File | Its job |
 |---|---|
 | `cat.py` | Joe himself: drawing, moods, mouse |
@@ -139,7 +148,9 @@ two windows, each only as big as what you see.
 | `library.py`, `web.py`, `papers.py` | Books, web search, research papers |
 | `music.py`, `services.py` | Music, weather, to-do list, pomodoro |
 | `joe.py`, `hook.py`, `focus.py` | Terminal Joe, and knowing which tab you are in |
-| `terminal.py`, `launcher.py`, `me.py` | Joe in a terminal, the app icon, your name and city |
+| `system.py`, `brain.py` | What differs between Linux, Windows and macOS, and the choice of AI |
+| `welcome.py`, `me.py`, `launcher.py`, `check.py` | The first questions, your name and city, the app icon, the self-check |
+| `terminal.py` | Joe in a terminal |
 | `history.py`, `autosave.py` | The private copy of your chats, and commits when his code changes |
 
 ## Your data
@@ -159,3 +170,19 @@ Joe can commit and push his own code. Switch it on in your copy with `git config
 ```
 python3 -m unittest test_desktop test_hook
 ```
+
+GitHub also installs and starts Joe on Windows, macOS and Ubuntu whenever the code changes.
+
+## Credits
+
+Joe looks like **Nyanko-sensei** (Madara), the cat from *Natsume's Book of Friends* (*Natsume Yujin-cho*) by **Yuki Midorikawa**.
+The character belongs to its author and publishers. This is a free fan project, made for fun. It is not official, not
+connected to them, and nobody earns money with it. If you like the cat, read the manga or watch the series.
+
+The AI is [Qwen3.5](https://huggingface.co/Qwen) by Alibaba, run by [llama.cpp](https://github.com/ggml-org/llama.cpp).
+The weather comes from [Open-Meteo](https://open-meteo.com).
+
+## License
+
+The code is free to use, change and share under the [MIT license](LICENSE). That covers the code, not the character: please
+don't sell anything with Nyanko-sensei's look.

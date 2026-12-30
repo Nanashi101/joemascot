@@ -495,7 +495,7 @@ class Longer(unittest.TestCase):
         def wrong(text, cursor=-1): return [text[a:b] for a, b, _ in books.mistakes(text, cursor)]
         self.assertEqual(wrong("I beleive this is teh answer, don't you?"), ["beleive", "teh"])
         self.assertEqual(wrong("this is wrnog", 13), [])  # still typing it
-        self.assertEqual(wrong("/web_search the wether in NASA http://exmple.com/abc me@exmple.xyz v2beta"), ["wether"])
+        self.assertEqual(wrong("/web_search the wethr in NASA http://exmple.com/abc me@exmple.xyz v2beta"), ["wethr"])
         self.assertEqual(wrong("ana 3yan bzaf khoya"), [])
         self.assertIn("believe", books.suggest("beleive", "English"))
         if not books.get("French"):
