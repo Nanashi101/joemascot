@@ -20,17 +20,20 @@ jobs:
           git checkout -B test; git branch --set-upstream-to=origin/${{ github.ref_name }}
           Invoke-Expression (Get-Content -Raw install.ps1)
       - name: Tests
+        if: always()
         shell: powershell
         run: C:\msys64\ucrt64\bin\python.exe -X utf8 -W ignore -m unittest test_desktop
       - name: Check his windows and the AI
+        if: always()
         shell: powershell
         run: |
-          mkdir shots | Out-Null
+          mkdir shots -Force | Out-Null
           C:\msys64\ucrt64\bin\python.exe -X utf8 check.py shots
       - name: Start him from his shortcut
         if: always()
         shell: powershell
         run: |
+          mkdir shots -Force | Out-Null
           Start-Process (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Joe.lnk'); Start-Sleep 15
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -42,7 +45,7 @@ jobs:
         if: always()
         with: {name: windows, path: shots}
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -51,9 +54,11 @@ jobs:
           git checkout -B test; git branch --set-upstream-to=origin/${{ github.ref_name }}
           JOE_HOME="$PWD" bash install.sh
       - name: Tests
+        if: always()
         run: /opt/homebrew/bin/python3 -W ignore -m unittest test_desktop
       - name: Check his windows and the AI
-        run: mkdir shots; /opt/homebrew/bin/python3 check.py shots
+        if: always()
+        run: mkdir -p shots; /opt/homebrew/bin/python3 check.py shots
       - name: Start him from his app
         if: always()
         run: |
@@ -73,9 +78,11 @@ jobs:
           sudo apt-get update -q; sudo apt-get install -y -q xvfb dbus-x11
           JOE_HOME="$PWD" xvfb-run -a bash install.sh
       - name: Tests
+        if: always()
         run: xvfb-run -a dbus-run-session /usr/bin/python3 -W ignore -m unittest test_desktop test_hook
       - name: Check his windows and the AI
-        run: mkdir shots; xvfb-run -a dbus-run-session /usr/bin/python3 check.py shots
+        if: always()
+        run: mkdir -p shots; xvfb-run -a dbus-run-session /usr/bin/python3 check.py shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: linux, path: shots}

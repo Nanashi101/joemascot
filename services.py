@@ -89,6 +89,8 @@ def get_music(last=None, skip=None):
         except GLib.Error:
             continue
         song = info.get("Metadata") or {}
+        if info.get("PlaybackStatus") == "Stopped" and not song.get("xesam:title"):
+            continue  # open, but nothing to play
         artist = song.get("xesam:artist") or []
         found.append({"player": name, "playing": info.get("PlaybackStatus") == "Playing",
                       "title": str(song.get("xesam:title") or "Untitled"),

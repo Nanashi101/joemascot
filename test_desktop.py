@@ -2,6 +2,7 @@
 import datetime
 import json
 import os
+import sys
 import tempfile
 import time
 import unittest
@@ -660,6 +661,7 @@ class Weather(unittest.TestCase):
             self.assertEqual(describe_weather(code, day), (kind, words))
 
 
+@unittest.skipUnless(sys.platform == "linux", "terminal Joe is for Linux")
 class ClaudeJoe(unittest.TestCase):
     def test_calls_you_by_name(self):
         import joe
