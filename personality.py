@@ -11,6 +11,7 @@ import re
 
 from cat import NAME, config_file
 from language import language
+from me import ME
 
 HONEST = ("Never flatter or cheer. If the question rests on a wrong or doubtful claim, say so plainly and give the reason.")
 FREE = (f"You are Joe, a tired, sarcastic cat, texting with {NAME}, your old friend. Say what you really think. Have strong opinions "
@@ -60,20 +61,26 @@ TASK = re.compile(r"\b(?:(?:can|could|would|will) you|do you know|tell me (?:abo
 CRISIS = re.compile(r"\b(?:kill(?:ing)? myself|suicid\w*|end my life|hurt(?:ing)? myself|self[- ]harm|want to die|"
                     r"me suicider|me tuer|envie de mourir)\b|انتحار|أقتل نفسي|أريد أن أموت", re.IGNORECASE)
 HELP = ("I'm a small program on a laptop, and this matters too much to leave to me. Please talk to a person now: someone you "
-        "trust, or emergency services if you could be in danger (in Morocco, 15 for an ambulance or 19 for the police). "
+        "trust, or emergency services if you could be in danger{here}. "
         "findahelpline.com lists people you can call or write to for free. You don't have to have the right words.")
 HELP_IN = {
     "French": ("Je suis un petit programme sur un ordinateur, et c'est trop important pour moi. Parle à quelqu'un maintenant : une "
-               "personne de confiance, ou les urgences si tu es en danger (au Maroc, le 15 pour une ambulance ou le 19 pour la police). "
+               "personne de confiance, ou les urgences si tu es en danger{here}. "
                "findahelpline.com liste des gens à appeler ou à qui écrire gratuitement. Tu n'as pas besoin de trouver les bons mots."),
-    "Arabic": ("أنا برنامج صغير على حاسوب، وهذا الأمر أهم من أن يترك لي. تحدث الآن مع شخص تثق به، أو اتصل بالطوارئ إذا كنت في خطر "
-               "(في المغرب: 15 للإسعاف أو 19 للشرطة). تجد في findahelpline.com أشخاصا يمكنك الاتصال بهم أو مراسلتهم مجانا. "
+    "Arabic": ("أنا برنامج صغير على حاسوب، وهذا الأمر أهم من أن يترك لي. تحدث الآن مع شخص تثق به، أو اتصل بالطوارئ إذا كنت في خطر"
+               "{here}. تجد في findahelpline.com أشخاصا يمكنك الاتصال بهم أو مراسلتهم مجانا. "
                "لا تحتاج إلى الكلمات المناسبة."),
 }
 
 
+HERE = {"English": " (in Morocco, 15 for an ambulance or 19 for the police)",
+        "French": " (au Maroc, le 15 pour une ambulance ou le 19 pour la police)", "Arabic": " (في المغرب: 15 للإسعاف أو 19 للشرطة)"}
+
+
 def helping(question):
-    return HELP_IN.get(language(question), HELP)
+    spoken_in = language(question)
+    spoken_in = spoken_in if spoken_in in HELP_IN else "English"
+    return HELP_IN.get(spoken_in, HELP).replace("{here}", HERE[spoken_in] if ME["country"] == "MA" else "")
 
 
 STARTER = """# Joe's remarks. Add your own, one per line. He picks one after each answer, from the section that fits.
@@ -152,7 +159,7 @@ def chatting(question):
 def spoken():
     """Is he allowed to make remarks?"""
     try:
-        with open(config_file("personality")) as f:
+        with open(config_file("personality"), encoding="utf-8") as f:
             return f.read().strip() != "off"
     except OSError:
         return True
@@ -162,7 +169,7 @@ def switch(on=None):
     on = not spoken() if on is None else on
     path = config_file("personality")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write("on" if on else "off")
     return "Fine, I'll be myself again." if on else "I'll behave. It's going to be very quiet in here."
 

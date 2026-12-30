@@ -9,7 +9,11 @@ small file per session. It always exits 0, so it can't block Claude. The only th
 ever prints is your answer, when you click Allow or Deny on Joe.
 """
 import contextlib
-import fcntl
+import sys
+
+if sys.platform != "linux":
+    sys.exit("Terminal Joe only works on Linux.")
+import fcntl  # noqa: E402
 import glob
 import json
 import os

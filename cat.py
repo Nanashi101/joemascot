@@ -1,5 +1,7 @@
-"""The cat both Joes are made of: drawing, moods, sleeping, the message panel and dragging."""
-import fcntl
+"""The cat both Joes are made of: drawing, moods, sleeping, the message panel and dragging.
+
+He is fan art of Nyanko-sensei from "Natsume's Book of Friends" by Yuki Midorikawa.
+"""
 import json
 import math
 import os
@@ -8,7 +10,8 @@ import sys
 import time
 
 # GNOME on Wayland doesn't let an app place itself or stay on top; XWayland does.
-os.environ.setdefault("GDK_BACKEND", "x11")
+if sys.platform == "linux":
+    os.environ.setdefault("GDK_BACKEND", "x11")
 
 import cairo
 import gi
@@ -19,6 +22,7 @@ gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 from me import ME  # noqa: E402
+from system import LINUX, WINDOWS, lock  # noqa: E402
 
 
 def rgb(value):
@@ -180,7 +184,7 @@ class Cat(Gtk.Window):
 
         area = self.workarea(0, 0, primary=True)
         try:
-            with open(config_file(self.place_name)) as f:
+            with open(config_file(self.place_name), encoding="utf-8") as f:
                 x, y = json.load(f)
             self.place(x, y)
         except (OSError, ValueError, TypeError):
@@ -252,7 +256,7 @@ class Cat(Gtk.Window):
     def remember_place(self):
         path = config_file(self.place_name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             json.dump([int(self.joe_x), int(self.joe_y)], f)
 
     def slot(self):
@@ -308,6 +312,9 @@ class Cat(Gtk.Window):
     def follow(self):
         """Look at the pointer. On GNOME Wayland only the shell knows where it is."""
         if self.asked or time.monotonic() < self.retry_at:
+            return True
+        if not LINUX:
+            self.look_at(*self.get_display().get_default_seat().get_pointer().get_position()[1:])
             return True
         self.asked = True
         bus = Gio.bus_get_sync(Gio.BusType.SESSION)
@@ -755,17 +762,17 @@ class Cat(Gtk.Window):
 
 def only_one(path):
     """Hold a lock for as long as this program runs, or leave if another copy has it."""
-    lock = open(path, "w")
+    held = open(path, "w")
     for _ in range(5):  # a hook may be checking the lock at this very moment
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return lock
+            lock(held, wait=False)
+            return held
         except OSError:
             time.sleep(0.05)
     sys.exit("Joe is already running.")
 
 
 def run(cat):
-    for sig in (signal.SIGINT, signal.SIGTERM):
+    for sig in () if WINDOWS else (signal.SIGINT, signal.SIGTERM):
         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, cat.destroy)
     Gtk.main()

@@ -54,7 +54,7 @@ def get(url, data=None, timeout=8, headers=()):
 def key():
     """The Tavily key, if you saved one."""
     try:
-        with open(config_file("search-key")) as f:
+        with open(config_file("search-key"), encoding="utf-8") as f:
             return f.read().strip()
     except OSError:
         return ""
@@ -140,7 +140,7 @@ def paragraphs(page):
 def engine():
     """Which one to use: "tavily" or "wikipedia". Tavily needs a key."""
     try:
-        with open(config_file("search-engine")) as f:
+        with open(config_file("search-engine"), encoding="utf-8") as f:
             chosen = f.read().strip()
     except OSError:
         chosen = ""
@@ -154,7 +154,7 @@ def switch(name=None):
         return "Tavily needs a key first. AI.md explains how to add one."
     path = config_file("search-engine")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write(name)
     return f"Web search now uses {name.capitalize()}."
 

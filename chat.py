@@ -14,6 +14,7 @@ from cat import NAME
 from language import NO_DARIJA, language, reply_in
 from personality import CRISIS, HEAT, HONEST, SHORT, chatting, free, helping
 from services import in_background
+from system import QUIETLY
 
 WEB = re.compile(r"^\s*/(?:web(?:_?search)?|(wiki)(?:pedia)?|(tavily))\b\s*", re.IGNORECASE)
 ROOM = 2800  # characters of files or web pages per question. The model reads about 150 a second
@@ -38,7 +39,7 @@ def read_file(path, keep=KEEP):
     try:
         if kind == ".pdf":
             done = subprocess.run(["pdftotext", "-layout", "-l", "1500", "--", os.path.abspath(path), "-"],
-                                  capture_output=True, timeout=60)
+                                  capture_output=True, timeout=60, **QUIETLY)
             text = done.stdout.decode("utf-8", "replace")
         elif kind == ".docx":
             with zipfile.ZipFile(path) as z, z.open("word/document.xml") as f:

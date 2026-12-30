@@ -13,8 +13,8 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from cat import NAME  # noqa: E402
-
-from me import ME
+from me import ME  # noqa: E402
+from system import LINUX  # noqa: E402
 
 
 def in_background(work, done):
@@ -32,7 +32,7 @@ def in_background(work, done):
 CITY = ME["city"]
 WEATHER_URL = (f"https://api.open-meteo.com/v1/forecast?latitude={ME['latitude']}&longitude={ME['longitude']}"
                "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min"
-               "&timezone=Africa%2FCasablanca&forecast_days=1")
+               "&timezone=auto&forecast_days=1")
 
 
 def describe_weather(code, is_day):
@@ -65,6 +65,7 @@ def get_weather():
 
 # --- music --------------------------------------------------------------------
 PLAYER = "org.mpris.MediaPlayer2"
+own = None  # Joe's own player. Only Linux lets him control the others too
 
 
 def call(name, path, interface, method, args=None):
@@ -75,6 +76,8 @@ def call(name, path, interface, method, args=None):
 
 def get_music(last=None, skip=None):
     """The player to control: one that is playing, else the last one used, else any."""
+    if not LINUX:
+        return own.about() if own and not skip else {}
     names = call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames")[0]
     found = []
     for name in names:
@@ -96,6 +99,9 @@ def get_music(last=None, skip=None):
 
 def control_music(player, action):
     """action is PlayPause, Next or Previous."""
+    if not LINUX:
+        GLib.idle_add(own.control, action)
+        return True
     call(player, "/org/mpris/MediaPlayer2", PLAYER + ".Player", action)
     return True
 
@@ -123,7 +129,7 @@ class Todo:
     def __init__(self, path):
         self.path, self.items = path, []
         try:
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 self.items = json.load(f)
         except FileNotFoundError:
             pass
@@ -132,7 +138,7 @@ class Todo:
 
     def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        with open(self.path + ".tmp", "w") as f:
+        with open(self.path + ".tmp", "w", encoding="utf-8") as f:
             json.dump(self.items, f, indent=1, ensure_ascii=False)
         os.replace(self.path + ".tmp", self.path)
 
@@ -188,7 +194,7 @@ class Pomodoro:
         self.days = {}  # date: [rounds, minutes]
         self.line, self.seen, self.saved = "", 0, 0
         try:
-            with open(path or os.devnull) as f:
+            with open(path or os.devnull, encoding="utf-8") as f:
                 old = json.load(f)
             days = {str(day): [int(rounds), int(minutes)] for day, (rounds, minutes) in old["days"].items()}
             if old["focus"] in FOCUS and old["rest"] in REST and old["phase"] in ("work", "rest"):
@@ -207,7 +213,7 @@ class Pomodoro:
             return
         try:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
-            with open(self.path + ".tmp", "w") as f:
+            with open(self.path + ".tmp", "w", encoding="utf-8") as f:
                 json.dump({"focus": self.focus, "rest": self.rest, "phase": self.phase,
                            "left": self.remaining(now), "days": self.days}, f, indent=1)
             os.replace(self.path + ".tmp", self.path)

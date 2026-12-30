@@ -2,16 +2,23 @@
 import difflib
 import os
 import random
+import pathlib
 import re
 import unicodedata
-import urllib.parse
 
 import gi
 
-gi.require_version("Gst", "1.0")
-from gi.repository import Gio, GLib, Gst  # noqa: E402
+from gi.repository import Gio, GLib
 
+try:
+    gi.require_version("Gst", "1.0")
+    from gi.repository import Gst
+except (ImportError, ValueError):  # not installed: everything else still works
+    Gst = None
+
+import services  # noqa: E402
 from services import PLAYER, control_music, get_music, in_background  # noqa: E402
+from system import LINUX  # noqa: E402
 
 KINDS = (".mp3", ".flac", ".ogg", ".opus", ".wav", ".m4a", ".aac", ".wma")
 NAME, PATH = PLAYER + ".joemascot", "/org/mpris/MediaPlayer2"
@@ -69,9 +76,9 @@ def find(wanted, paths, place):
 
 class Music:
     def __init__(self, place=None):
-        Gst.init(None)
+        Gst and Gst.init(None)
         self.place, self.queue, self.at, self.playing, self.failed = place or folder(), [], 0, False, 0
-        self.tags, self.bus, self.pipe = {}, None, Gst.ElementFactory.make("playbin", None)
+        self.tags, self.bus, self.pipe = {}, None, Gst and Gst.ElementFactory.make("playbin", None)
         if self.pipe:
             self.pipe.set_property("flags", 2)  # sound only, no window for the cover
             watch = self.pipe.get_bus()
@@ -79,13 +86,14 @@ class Music:
             watch.connect("message::eos", lambda *_: self.step(1))
             watch.connect("message::error", self.on_error)
             watch.connect("message::tag", self.on_tag)
-        Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, self.on_bus, None, None)
+        services.own = self
+        LINUX and Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, self.on_bus, None, None)
 
     # --- playing --------------------------------------------------------------
     def start(self):
         self.tags, self.playing = {}, True
         self.pipe.set_state(Gst.State.NULL)
-        self.pipe.set_property("uri", "file://" + urllib.parse.quote(self.queue[self.at]))
+        self.pipe.set_property("uri", pathlib.Path(self.queue[self.at]).absolute().as_uri())
         self.pipe.set_state(Gst.State.PLAYING)
         self.changed()
 
@@ -179,6 +187,18 @@ class Music:
         now = f"Now playing: {title(self.queue[self.at])}\n\n" if self.queue and self.playing else ""
         return now + "\n".join(f"{i}  {title(p)}" for i, p in enumerate(every, 1)) + "\n\nPlay one with /music and its number or name."
 
+    def about(self):
+        """What the small window shows where Joe can only see his own music."""
+        if not self.queue:
+            return {}
+        return {"player": NAME, "playing": self.playing, "title": self.tags.get("title") or title(self.queue[self.at]),
+                "artist": self.tags.get("artist", ""), "next": True, "previous": True}
+
+    def control(self, action):
+        if self.queue:
+            self.pause() if action == "PlayPause" else self.step(1 if action == "Next" else -1)
+        return False
+
     # --- being a music player for the desktop ---------------------------------
     def properties(self):
         song = {}
@@ -221,6 +241,8 @@ class Music:
 
 def ask_joe(line):
     """For the terminal: desktop Joe is the one who plays."""
+    if not LINUX:
+        return "Music only works in the window on this computer."
     try:
         bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         return bus.call_sync(NAME, PATH, "org.joemascot.Music", "Command", GLib.Variant("(s)", (line,)), None,

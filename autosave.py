@@ -6,14 +6,16 @@ The repository is public, so it is careful. It waits until nothing has changed f
 pass. It stops when a line looks like a password, a key, an email address or something about you.
 New files are only sent if they are Python files. Others wait for you: git add <file>.
 """
-import fcntl
 import os
 import re
 import subprocess
+import sys
 import time
 
 from history import run
 from me import ME
+from system import LINUX, WINDOWS
+from system import lock as hold
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QUIET = 5 * 60  # seconds without a change: you are probably done
@@ -26,7 +28,7 @@ def private_words():
     """What must never be sent: your name, city, home folder and search key."""
     words = [os.path.expanduser("~")] + [ME[key] for key in ("name", "city") if ME[key] not in ("friend", "Rabat")]
     try:
-        with open(os.path.expanduser("~/.config/joemascot/search-key")) as f:
+        with open(os.path.expanduser("~/.config/joemascot/search-key"), encoding="utf-8") as f:
             words.append(f.read().strip())
     except OSError:
         pass
@@ -46,7 +48,8 @@ def problem(changes, private=()):
 
 def tests_pass(folder):
     try:
-        run("nice", "/usr/bin/python3", "-W", "ignore", "-m", "unittest", "-q", "test_desktop", "test_hook", folder=folder, seconds=120)
+        run(*() if WINDOWS else ("nice",), sys.executable, "-W", "ignore", "-m", "unittest", "-q", "test_desktop",
+            *("test_hook",) if LINUX else (), folder=folder, seconds=120)
         return True
     except subprocess.SubprocessError:
         return False
@@ -63,7 +66,7 @@ def save(folder=HERE, now=None):
     if ask("config", "--default", "false", "--get", "joe.autosave") != "true":
         return "off"
     with open(os.path.join(git, "joe.lock"), "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        hold(lock)
         if ask("branch", "--show-current") != "main" or any(
                 os.path.exists(os.path.join(git, busy)) for busy in ("index.lock", "MERGE_HEAD", "rebase-merge", "rebase-apply")):
             return "later"  # you are in the middle of something

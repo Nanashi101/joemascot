@@ -15,7 +15,6 @@ from assistant import PAUSE, POMODORO, REWRITE, Assistant, Notes, agenda, remind
 from chat import PAPERS, WEB, WRITE, Chats, Talk, tidy
 import autosave
 import history
-from hook import state_dir
 from language import NO_DARIJA, language
 from library import Library
 from memory import COMMAND as MEMORY
@@ -24,6 +23,7 @@ from music import Music
 import personality
 from reflect import Learned, remembered
 from services import CITY, FOCUS, Pomodoro, Todo, get_weather, in_background
+from system import LINUX, QUIETLY, state_dir
 from widget import DAYS, MONTHS, Widget, greeting
 from window import Platform
 
@@ -204,7 +204,7 @@ class DesktopJoe(Cat):
     def quitting(self):
         if self.platform and self.platform.get_visible():  # it must outlive him
             nothing = subprocess.DEVNULL
-            subprocess.Popen([sys.executable, history.__file__], stdin=nothing, stdout=nothing, stderr=nothing, start_new_session=True)
+            subprocess.Popen([sys.executable, history.__file__], stdin=nothing, stdout=nothing, stderr=nothing, start_new_session=True, **QUIETLY)
 
     def known(self, question):
         """What you told him, then what he learned himself."""
@@ -331,6 +331,17 @@ BUS_XML = f"<node><interface name='{BUS}'><method name='Open'/></interface></nod
 
 def listen(joe):
     """Clicking Joe's icon while he runs opens the big window."""
+    if not LINUX:
+        request = os.path.join(state_dir(), "open")
+
+        def look():
+            if os.path.exists(request):
+                os.remove(request)
+                joe.go_big()
+            return True
+        GLib.timeout_add(500, look)
+        return
+
     def on_call(_bus, _sender, _path, _interface, _method, _given, reply):
         reply.return_value(None)
         joe.go_big()
@@ -342,6 +353,13 @@ def listen(joe):
 
 def already_there():
     """Ask the Joe who is running to open up. False if there is none."""
+    if not LINUX:
+        try:
+            only_one(os.path.join(state_dir(), "desktop.lock")).close()
+            return False
+        except SystemExit:
+            open(os.path.join(state_dir(), "open"), "w").close()
+            return True
     try:
         Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(BUS, BUS_PATH, BUS, "Open", None, None,
                                                         Gio.DBusCallFlags.NO_AUTO_START, 3000, None)

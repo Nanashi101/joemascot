@@ -20,7 +20,10 @@ While talking:
 import datetime
 import os
 import re
-import readline  # noqa: F401  arrow keys and history while typing
+try:
+    import readline  # noqa: F401  arrow keys and history while typing
+except ImportError:
+    pass  # Windows does this itself
 import sys
 
 from gi.repository import GLib

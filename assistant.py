@@ -1,32 +1,26 @@
 """Joe's brain: a small language model that runs on this computer, and the commands he does himself.
 
 The model is only in memory while it's needed. Nothing you ask leaves the laptop: the engine
-listens on a private socket file, not on the network.
+listens on a private socket file, not on the network (on Windows: on this computer only, with a password).
 """
-import ctypes
 import datetime
 import http.client
 import json
 import os
 import re
-import signal
-import socket
-import subprocess
 import threading
 import time
 
 from gi.repository import GLib
 
 from cat import NAME
-from hook import state_dir
 from language import reply_in
 from personality import HEAT, HONEST, SHORT, chatting, free, whole
+from system import WINDOWS, connect, engine_address, free_memory, start_engine, state_dir, stop_engine, threads
 
 UNLOAD_AFTER = 5 * 60  # quiet seconds before the model leaves the memory
-NEEDS_MB = 1300  # free memory to ask for before loading it
 LOADING, SILENCE = 90, 120  # seconds to wait for the model, and for its next word
 REMEMBER = 3  # earlier questions sent along
-libc = ctypes.CDLL(None)
 
 
 # --- things Joe does without the model ----------------------------------------
@@ -188,9 +182,11 @@ class Socket(http.client.HTTPConnection):
         self.path = path
 
     def connect(self):
-        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self.sock.settimeout(self.timeout)
-        self.sock.connect(self.path)
+        self.sock, self.extra = connect(self.path, self.timeout)
+
+    def request(self, method, url, body=None, headers=None, **other):
+        self.connect()
+        super().request(method, url, body, {**(headers or {}), **self.extra}, **other)
 
 
 def healthy(path):
@@ -206,24 +202,13 @@ def healthy(path):
         connection.close()
 
 
-def free_memory():
-    with open("/proc/meminfo") as f:
-        return next(int(line.split()[1]) // 1024 for line in f if line.startswith("MemAvailable"))
-
-
-def with_joe():
-    """In the new process: be polite to other programs, and never outlive Joe."""
-    os.nice(5)
-    libc.prctl(1, signal.SIGTERM)
-
-
 class Assistant:
     """ask() gives text to show(text, finished) as it is written. Call everything from the main thread."""
 
     def __init__(self, folder, socket_name="ai.sock", borrow=None):
         """borrow: the socket of another Joe whose engine may be used, to save memory."""
         self.borrow = borrow and os.path.join(state_dir(), borrow)
-        self.engine, self.model = os.path.join(folder, "engine", "llama-server"), os.path.join(folder, "model.gguf")
+        self.engine, self.model = os.path.join(folder, "engine", "llama-server" + ".exe" * WINDOWS), os.path.join(folder, "model.gguf")
         self.socket = os.path.join(state_dir(), socket_name)
         self.process, self.unload_timer = None, 0
         self.turn, self.busy, self.low, self.history = 0, False, False, []
@@ -232,24 +217,25 @@ class Assistant:
     def loaded(self):
         return self.process is not None and self.process.poll() is None
 
+    def needs(self):
+        """Free memory, in MB, to ask for before loading the model."""
+        return os.path.getsize(self.model) // 1000000 + 20
+
     def problem(self):
         if not os.path.exists(self.engine) or not os.path.exists(self.model):
-            return "My brain isn't installed on this computer."
-        if not self.loaded() and not (self.borrow and healthy(self.borrow)) and free_memory() < NEEDS_MB:
+            return "My brain isn't installed on this computer. To get it: python3 brain.py"
+        if not self.loaded() and not (self.borrow and healthy(self.borrow)) and free_memory() < self.needs():
             return "There isn't enough free memory for me to think. Close a few browser tabs and ask again."
         return None
 
     def load(self):
         if self.loaded():
             return
-        if os.path.exists(self.socket):
-            os.remove(self.socket)
-        nothing = subprocess.DEVNULL
+        host, extra = engine_address(self.socket)
         # From the main thread: the engine is told to stop when the thread that started it ends.
-        self.process = subprocess.Popen(
-            [self.engine, "-m", self.model, "--host", self.socket, "--offline", "--no-ui", "-c", "6144", "-np", "1",
-             "-t", "2", "--reasoning", "off", "--cache-ram", "0"],
-            stdin=nothing, stdout=nothing, stderr=nothing, start_new_session=True, preexec_fn=with_joe)
+        self.process = start_engine(
+            [self.engine, "-m", self.model, *host, "--offline", "--no-ui", "-c", "6144", "-np", "1",
+             "-t", str(threads()), "--reasoning", "off", "--cache-ram", "0"], extra)
 
     def ask(self, question, facts, show, notes=()):
         """A short question from the small window."""
@@ -377,10 +363,5 @@ class Assistant:
     def stop(self):
         self.turn, self.busy = self.turn + 1, False
         if self.process:
-            self.process.terminate()
-            try:
-                self.process.wait(2)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-                self.process.wait()
+            stop_engine(self.process)
             self.process = None

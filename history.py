@@ -7,13 +7,15 @@
 The pages are in ~/.local/share/joemascot/history. Of files you added, only the names are kept.
 Nothing is sent unless GitHub says that the repository is private.
 """
-import fcntl
 import json
 import os
 import re
 import subprocess
 import sys
 import time
+
+from system import QUIETLY
+from system import lock as hold
 
 REPOSITORY = "joemascot-chats"
 README = """# Chats with Joe
@@ -30,7 +32,7 @@ def base():
 def run(*command, folder=None, seconds=60):
     """The output of a command that never asks for anything. Fails with CalledProcessError."""
     return subprocess.run(command, cwd=folder, timeout=seconds, check=True, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                          env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GH_PROMPT_DISABLED": "1"}).stdout.strip()
+                          env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GH_PROMPT_DISABLED": "1"}, **QUIETLY).stdout.strip()
 
 
 def started(chat):
@@ -93,7 +95,7 @@ def save(chats=None, history=None):
     if not os.path.isdir(os.path.join(history, ".git")):
         return "off"
     with open(os.path.join(history, ".git", "joe.lock"), "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)  # you may close the window twice in a row
+        hold(lock)  # you may close the window twice in a row
         write(read_chats(chats or os.path.join(base(), "chats")), os.path.join(history, "chats"))
         run("git", "add", "-A", folder=history)
         changed = run("git", "diff", "--cached", "--name-only", folder=history).splitlines()
@@ -119,7 +121,7 @@ def setup():
         run("gh", "repo", "create", REPOSITORY, "--private", "--description", "My chats with Joe")
         run("git", "init", "-q", "-b", "main", folder=history)
         run("git", "remote", "add", "origin", f"https://github.com/{owner}/{REPOSITORY}.git", folder=history)
-        with open(os.path.join(history, "README.md"), "w") as f:
+        with open(os.path.join(history, "README.md"), "w", encoding="utf-8") as f:
             f.write(README.format(owner=owner))
     return save()
 

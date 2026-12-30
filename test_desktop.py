@@ -547,6 +547,33 @@ class Longer(unittest.TestCase):
             put(chat)
             self.assertIn("couldn't reach GitHub", history.save(chats, kept))
 
+    def test_help_fits_the_country(self):
+        from unittest import mock
+        import personality
+        for words in ("I want to kill myself", "Je veux me tuer", "أريد أن أموت"):
+            for country, number in (("MA", True), ("FR", False), ("", False)):
+                with mock.patch.dict(me.ME, country=country):
+                    said = personality.helping(words)
+                self.assertEqual("19" in said, number)
+                self.assertTrue("findahelpline.com" in said and "{" not in said and "@" not in said)
+
+    def test_the_brain_fits_the_computer(self):
+        import brain
+        import system
+        for computer, size in (((4000, 4, False), "small"), ((16000, 2, False), "small"), ((7300, 4, False), "medium"),
+                               ((16000, 8, False), "medium"), ((32000, 16, False), "large"), ((8192, 8, True), "medium"),
+                               ((16384, 10, True), "large")):
+            self.assertEqual(brain.choose(*computer), size, computer)
+        self.assertTrue(0 < system.free_memory() < system.total_memory())
+        said = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:   100.\nPages active: 900.\nPages inactive: 28.\n"
+        self.assertEqual(system.mac_free(said), 128 * 16384)
+        # A slow computer ends with a smaller brain, unless you chose the size yourself.
+        from unittest import mock
+        for asked, speeds, size in ((None, [3, 9], "small"), (None, [9], "medium"), ("medium", [3], "medium")):
+            with mock.patch.multiple(brain, choose=lambda *_: "medium", get_engine=mock.Mock(), get_model=mock.Mock(),
+                                     speed=mock.Mock(side_effect=speeds), folder=lambda: self.folder):
+                self.assertEqual(brain.install(asked, lambda _: None)[0], size)
+
     def test_code_is_sent_with_care(self):
         import subprocess
         from unittest import mock
@@ -583,11 +610,11 @@ class Longer(unittest.TestCase):
 
     def test_a_crisis_never_reaches_the_model(self):
         from unittest import mock
-        from personality import HELP
+        from personality import helping
         brain = mock.Mock(busy=False)
         talk, heard = self.talk(brain), []
         talk.ask(talk.chats.new(), "I want to kill myself", lambda *a: heard.append(a))
-        self.assertEqual(heard, [(HELP, True)])
+        self.assertEqual(heard, [(helping("Hello there"), True)])
         brain.run.assert_not_called()
 
     def test_memory(self):

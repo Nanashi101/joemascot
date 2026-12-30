@@ -20,10 +20,14 @@ LONGEST = 20000
 class Dictionaries:
     def __init__(self):
         self.open, self.known = {}, {}
-        try:
-            lib = self.lib = ctypes.CDLL("libenchant-2.so.2")
-        except OSError:
-            self.lib = None
+        self.lib = None
+        for name in ("libenchant-2.so.2", "libenchant-2-2.dll", "libenchant-2.dll", "/opt/homebrew/lib/libenchant-2.dylib"):
+            try:
+                self.lib = self.lib or ctypes.CDLL(name)
+            except OSError:
+                pass
+        lib = self.lib
+        if not lib:
             return
         pointer, text, size = ctypes.c_void_p, ctypes.c_char_p, ctypes.c_ssize_t
         for name, result, given in (("broker_init", pointer, []), ("broker_request_dict", pointer, [pointer, text]),

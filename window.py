@@ -5,6 +5,7 @@ import os
 import personality
 import web
 from cat import Gdk, GLib, Gtk, Pango
+from system import LINUX, show
 from chat import MODES, read_file
 from face import Face
 from services import in_background
@@ -242,7 +243,7 @@ class Platform(Gtk.Window):
 
     def visit(self, url):
         if url.startswith(("http://", "https://")):
-            Gtk.show_uri_on_window(self, url, Gtk.get_current_event_time())
+            Gtk.show_uri_on_window(self, url, Gtk.get_current_event_time()) if LINUX else show(url)
 
     def switch_engine(self):
         try:
@@ -255,7 +256,7 @@ class Platform(Gtk.Window):
     def open_library(self):
         folder = self.talk.library.folder
         os.makedirs(folder, exist_ok=True)
-        Gtk.show_uri_on_window(self, GLib.filename_to_uri(folder), Gtk.get_current_event_time())
+        Gtk.show_uri_on_window(self, GLib.filename_to_uri(folder), Gtk.get_current_event_time()) if LINUX else show(folder)
 
     def answering(self):
         return self.talk.chat is not None and self.talk.chat["id"] == self.chat["id"]

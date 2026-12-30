@@ -1,0 +1,81 @@
+name: Joe on three systems
+on:
+  push:
+    paths-ignore: ["*.md", "docs/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  JOE_ANSWERS: --name Sam --city Rabat --manners rude
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Joe like a new user
+        shell: powershell
+        run: |
+          $env:JOE_HOME = (Get-Location).Path
+          git checkout -B test; git branch --set-upstream-to=origin/${{ github.ref_name }}
+          Invoke-Expression (Get-Content -Raw install.ps1)
+      - name: Tests
+        shell: powershell
+        run: C:\msys64\ucrt64\bin\python.exe -X utf8 -W ignore -m unittest test_desktop
+      - name: Check his windows and the AI
+        shell: powershell
+        run: |
+          mkdir shots | Out-Null
+          C:\msys64\ucrt64\bin\python.exe -X utf8 check.py shots
+      - name: Start him from his shortcut
+        if: always()
+        shell: powershell
+        run: |
+          Start-Process (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Joe.lnk'); Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $i.Save("$PWD\shots\screen.png")
+          if (-not (Get-Process pythonw -ErrorAction SilentlyContinue)) { throw 'Joe is not running' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: windows, path: shots}
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Joe like a new user
+        run: |
+          git checkout -B test; git branch --set-upstream-to=origin/${{ github.ref_name }}
+          JOE_HOME="$PWD" bash install.sh
+      - name: Tests
+        run: /opt/homebrew/bin/python3 -W ignore -m unittest test_desktop
+      - name: Check his windows and the AI
+        run: mkdir shots; /opt/homebrew/bin/python3 check.py shots
+      - name: Start him from his app
+        if: always()
+        run: |
+          mkdir -p shots; open ~/Applications/Joe.app; sleep 15; screencapture -x shots/screen.png || true
+          pgrep -fl desktop.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: mac, path: shots}
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Joe like a new user
+        run: |
+          git checkout -B test; git branch --set-upstream-to=origin/${{ github.ref_name }}
+          sudo apt-get update -q; sudo apt-get install -y -q xvfb dbus-x11
+          JOE_HOME="$PWD" xvfb-run -a bash install.sh
+      - name: Tests
+        run: xvfb-run -a dbus-run-session /usr/bin/python3 -W ignore -m unittest test_desktop test_hook
+      - name: Check his windows and the AI
+        run: mkdir shots; xvfb-run -a dbus-run-session /usr/bin/python3 check.py shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: linux, path: shots}
