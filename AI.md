@@ -341,6 +341,11 @@ browser tabs.
 
 Restart Joe after a change.
 
+## Arabic keyboard
+
+The **ع** button beside the chat box, in the big window and in the People window, opens a keyboard on the screen. Click the letters, and they
+appear at the cursor. **⇧** has the vowel marks, the Arabic digits and more signs, for one key at a time.
+
 ## Arabic commands
 
 Arabic often looks broken in a terminal, so this part is easier to read in VS Code or in

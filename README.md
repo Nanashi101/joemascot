@@ -46,6 +46,7 @@ There are two of him:
 | **Visits** | Your Joe hops over to a friend's screen with a message |
 | **Global and private chats** | With other people who have a Joe, over the open protocol Nostr. Off until you join. See [Your data](#your-data) |
 | **Weekly report** | On Sunday evening, in his own tone |
+| **Arabic keyboard** | On the screen, with the **ع** button beside the chat box |
 | **Languages** | Answers in the language you write in. Spelling mistakes get a red line |
 
 He looks up while he thinks, hums while he writes, and falls asleep when nothing happens.
@@ -174,6 +175,7 @@ two windows, each only as big as what you see.
 | `assistant.py`, `chat.py` | The model, notes and saved chats |
 | `personality.py`, `language.py`, `spelling.py` | His character, your language, red lines |
 | `memory.py`, `reflect.py` | What he knows and learns about you |
+| `keyboard.py` | The Arabic keyboard on the screen |
 | `library.py`, `web.py`, `papers.py` | Books, web search, research papers |
 | `reckon.py`, `scan.py` | Sums, dates and units; scanned pages and photos |
 | `nostr.py`, `people.py`, `meeting.py`, `avatars.py` | Global and private chats |

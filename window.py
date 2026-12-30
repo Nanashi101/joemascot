@@ -8,6 +8,7 @@ from cat import Gdk, GLib, Gtk, Pango
 from system import LINUX, show
 from chat import MODES, read_file
 from face import Face
+from keyboard import Keyboard
 from services import in_background
 from spelling import Spelling
 from widget import button, icon_button, styled, text
@@ -25,6 +26,9 @@ CSS = b"""
 .joe button.main:hover label { color: #FFB224; }
 .joe textview, .joe textview text { background: #FFFFFF; caret-color: #17181A; }
 .joe .box { border: 1px solid #17181A; border-radius: 2px; background: #FFFFFF; }
+.joe .keys button { border-color: #17181A; background: #FFFFFF; padding: 2px; min-height: 26px; }
+.joe .keys button:hover, .joe .keys button:checked { background: #EE9A3A; }
+.joe .keys label { font-size: 16px; }
 .joe .warning { background: #D5433B; color: #FFFFFF; padding: 4px 8px; border-radius: 2px; }
 .joe .joke { font-style: italic; color: #A0560A; }
 .joe .quote { border-left: 3px solid #EE9A3A; padding: 2px 8px; }
@@ -185,6 +189,8 @@ class Platform(Gtk.Window):
         holder = styled(Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, height_request=64), "box")
         holder.add(self.entry)
         foot.add(holder)
+        self.keyboard = Keyboard(self.entry)
+        foot.add(self.keyboard)
         row = Gtk.Box(spacing=8)
         row.add(button("+ File", self.pick_files, hint="Text, code, CSV, PDF or Word"))
         self.web = Gtk.ToggleButton(label="Web search")
@@ -199,6 +205,7 @@ class Platform(Gtk.Window):
         self.web.connect("toggled", lambda b: b.get_active() and self.writing.set_active(False))
         self.writing.connect("toggled", lambda b: b.get_active() and self.web.set_active(False))
         row.add(button("Library", self.open_library, hint="Open the folder with your books, articles and guidelines"))
+        row.add(self.keyboard.switch())
         self.status = text("", "muted", expand=True)
         row.pack_start(self.status, True, True, 0)
         self.send_button = button("Send", self.send, "main", hint="Enter sends, Shift+Enter makes a new line")

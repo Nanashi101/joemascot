@@ -253,6 +253,40 @@ class Meetings(unittest.TestCase):
         self.assertTrue(os.path.exists(path + ".broken"))
 
 
+class ArabicKeyboard(unittest.TestCase):
+    def test_it_has_the_whole_alphabet(self):
+        from keyboard import LAST, ROWS
+        keys = [k for row in ROWS for k in row[0]] + LAST
+        self.assertEqual(set("ابتثجحخدذرزسشصضطظعغفقكلمنهويءآأإؤئىة") - set("".join(keys)), set())
+        self.assertEqual([(len(a), len(b)) for a, b in ROWS], [(12, 12)] * 4)
+        self.assertEqual(set("\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652") - set("".join(ROWS[1][1] + ROWS[2][1])), set())
+
+    def test_it_writes_at_the_cursor(self):
+        from cat import Gtk
+        from keyboard import Keyboard
+        for box in (Gtk.Entry(), Gtk.TextView()):
+            words = box if isinstance(box, Gtk.Entry) else box.get_buffer()
+
+            def now():
+                return words.get_text() if box is words else words.get_text(*words.get_bounds(), False)
+            window = Gtk.Window()
+            window.add(box)
+            box.grab_focus()
+            keys = Keyboard(box)
+            by_name = {pair[0]: key for key, pair in keys.keys}
+            for letter in "سلم":
+                by_name[letter].clicked()
+            box.emit("move-cursor", Gtk.MovementStep.LOGICAL_POSITIONS, -1, False)
+            by_name["ا"].clicked()
+            self.assertEqual(now(), "سلام")
+            keys.shift.set_active(True)
+            by_name["ض"].clicked()
+            self.assertEqual((now(), keys.shift.get_active(), by_name["ض"].get_label()), ("سلا\u064eم", False, "ض"))
+            box.select_region(0, -1) if box is words else box.emit("select-all", True)
+            by_name["لا"].clicked()
+            self.assertEqual(now(), "لا")  # what was selected is replaced
+
+
 class Faces(unittest.TestCase):
     def test_avatars_stay_the_same(self):
         import avatars

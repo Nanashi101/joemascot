@@ -5,6 +5,7 @@ import avatars
 import nostr
 from cat import GLib, Gtk, Pango
 from face import Face
+from keyboard import Keyboard
 from people import GLOBAL, LONGEST, NAME_LENGTH, random_name, tag
 from widget import button, styled, text
 from window import dress, right_to_left
@@ -132,7 +133,7 @@ class Meeting(Gtk.Window):
         where.connect("changed", lambda w: self.at_end and w.set_value(w.get_upper() - w.get_page_size()))
         where.connect("value-changed", lambda w: setattr(self, "at_end", w.get_value() + w.get_page_size() >= w.get_upper() - 60))
         side.pack_start(self.scroll, True, True, 0)
-        foot = styled(Gtk.Box(spacing=8), "foot")
+        foot = Gtk.Box(spacing=8)
         self.entry = Gtk.Entry(max_length=LONGEST, hexpand=True)
         self.entry.connect("activate", lambda *_: self.send())
         self.entry.connect("changed", self.on_typing)
@@ -140,8 +141,13 @@ class Meeting(Gtk.Window):
         self.reader.set_no_show_all(True)
         foot.pack_start(self.entry, True, True, 0)
         foot.add(self.reader)
+        self.keyboard = Keyboard(self.entry)
+        foot.add(self.keyboard.switch())
         foot.add(button("Send", self.send, "main"))
-        side.pack_end(foot, False, False, 0)
+        both = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8), "foot")
+        both.add(foot)
+        both.add(self.keyboard)
+        side.pack_end(both, False, False, 0)
         self.note = text("", "muted")
         self.note.set_margin_start(12)
         side.pack_end(self.note, False, False, 4)
