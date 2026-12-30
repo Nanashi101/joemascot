@@ -11,6 +11,7 @@ import sys
 
 WINDOWS, MAC = sys.platform in ("win32", "cygwin"), sys.platform == "darwin"
 LINUX = not WINDOWS and not MAC
+FONT = "Consolas" if WINDOWS else "Menlo" if MAC else "monospace"
 # Without this, each program Joe starts would flash a black window on Windows.
 QUIETLY = {"creationflags": 0x08000000} if WINDOWS else {}
 if WINDOWS:  # the programs that came with Joe's Python, such as the one that reads PDF files

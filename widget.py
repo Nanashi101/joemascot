@@ -7,6 +7,7 @@ import cairo
 
 from cat import FONT, INK, NAME, Gdk, GLib, Gtk, Pango, PangoCairo
 from face import Face
+from system import FONT as MONO
 from services import CITY, FOCUS, REST, control_music, get_music, in_background
 from spelling import Spelling
 
@@ -198,7 +199,7 @@ class Widget(Gtk.Window):
         if visual:
             self.set_visual(visual)
         style = Gtk.CssProvider()
-        style.load_from_data(CSS)
+        style.load_from_data(CSS.replace(b"monospace", MONO.encode()))
         Gtk.StyleContext.add_provider_for_screen(self.get_screen(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.connect("draw", self.clear)
         self.connect("key-press-event", self.on_key)

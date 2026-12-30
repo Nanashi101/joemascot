@@ -17,7 +17,7 @@ jobs:
         shell: powershell
         run: |
           $env:JOE_HOME = (Get-Location).Path
-          git checkout -B test; git branch --set-upstream-to=origin/${{ github.ref_name }}
+          git branch base; git checkout -B test --track base
           Invoke-Expression (Get-Content -Raw install.ps1)
       - name: Tests
         if: always()
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Joe like a new user
         run: |
-          git checkout -B test; git branch --set-upstream-to=origin/${{ github.ref_name }}
+          git branch base; git checkout -B test --track base
           JOE_HOME="$PWD" bash install.sh
       - name: Tests
         if: always()
@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Joe like a new user
         run: |
-          git checkout -B test; git branch --set-upstream-to=origin/${{ github.ref_name }}
+          git branch base; git checkout -B test --track base
           sudo apt-get update -q; sudo apt-get install -y -q xvfb dbus-x11
           JOE_HOME="$PWD" xvfb-run -a bash install.sh
       - name: Tests

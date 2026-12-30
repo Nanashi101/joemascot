@@ -22,6 +22,7 @@ gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 from me import ME  # noqa: E402
+from system import FONT as MONO  # noqa: E402
 from system import LINUX, WINDOWS, lock  # noqa: E402
 
 
@@ -33,7 +34,7 @@ NAME = ME["name"]  # what Joe calls you
 
 BODY, INK, MUTED, AMBER = map(rgb, ("#FBF9F4", "#17181A", "#8B8D91", "#FFB224"))
 ORANGE, GREY, RED, PINK, BLUE = map(rgb, ("#EE9A3A", "#8A8A8C", "#D5433B", "#F0A0A0", "#BFE0F0"))
-FONT = "monospace 13px"
+FONT = f"{MONO} 13px"
 
 WIDTH, HEIGHT = 480, 96
 MARGIN, GAP, RADIUS = 8, 8, 4

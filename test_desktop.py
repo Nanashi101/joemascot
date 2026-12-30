@@ -9,7 +9,7 @@ import unittest
 
 import me
 
-me.ME.update(name="Sam", city="Rabat")
+me.ME.update(name="Sam", city="Rabat", country="MA")
 
 import services
 from services import Pomodoro, Todo, describe_weather, parse
