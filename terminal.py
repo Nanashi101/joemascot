@@ -37,6 +37,7 @@ from memory import COMMAND as MEMORY
 from memory import Memory
 from music import ask_joe
 import personality
+import reckon
 from reflect import Learned, remembered
 from services import Todo
 
@@ -86,7 +87,7 @@ class Terminal:
                                                        for m in self.chat["messages"][-4:]])
         if name == "/file":
             try:
-                found, words = read_file(os.path.expanduser(rest.strip().strip("'\"")))
+                found, words = read_file(os.path.expanduser(rest.strip().strip("'\"")), tell=lambda words: print(f"{GREY}{words}{OFF}"))
             except ValueError as problem:
                 return str(problem)
             self.chat["files"] = [f for f in self.chat["files"] if f["name"] != found] + [{"name": found, "text": words}]
@@ -104,7 +105,8 @@ class Terminal:
         if reminder(line, now) or POMODORO.match(line) or PAUSE.match(line):
             return "I do reminders and the pomodoro on the desktop: click me there."
         try:
-            return remembered(line, self.notes, self.learned) or agenda(line, Todo(data_file("todo.json")).open(), now)
+            return (remembered(line, self.notes, self.learned) or agenda(line, Todo(data_file("todo.json")).open(), now)
+                    or reckon.answer(line, now.date()))
         except OSError:
             return "I couldn't save that. Is the disk full?"
 

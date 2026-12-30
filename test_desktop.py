@@ -260,6 +260,81 @@ class Longer(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read_file(path)
 
+    def test_scanned_pages(self):
+        from unittest import mock
+        import chat, scan
+        text = "This page has enough words on it to count as text."
+        with mock.patch.object(scan, "program", lambda: None):
+            self.assertEqual(scan.pages("a.pdf", [text, text]), [text, text])
+            self.assertEqual(scan.pages("a.pdf", [text, ""]), [text, ""])  # perhaps just an empty page
+            with self.assertRaisesRegex(ValueError, "a.pdf is a scan"):
+                scan.pages("a.pdf", ["", " \n"])
+            with self.assertRaisesRegex(ValueError, "tesseract|install"):
+                chat.read_file(self.file("p.jpg", b"x"))
+        heard = []
+        with mock.patch.object(scan, "program", lambda: ["tesseract"]), mock.patch.object(scan, "languages", lambda t: {"eng"}), \
+                mock.patch.object(scan, "read_page", lambda t, page, language: os.path.basename(page)), \
+                mock.patch.object(scan.subprocess, "run", lambda command, **more: open(command[-1] + ".pgm", "w").close()):
+            self.assertEqual(scan.pages("a.pdf", ["", text, ""], heard.append), ["0.pgm", text, "2.pgm"])
+        self.assertEqual(heard[-1], "Reading scanned page 2 of 2...")
+
+    def test_exact_answers(self):
+        import reckon
+        day = datetime.date(2026, 12, 30)
+        for line, said in (("what is 17*23+4?", "17*23+4 = 395"), ("12% of 340", "40.8"), ("What is 1,200 / 8", "1,200 / 8 = 150"),
+                           ("5 miles in km", "5 miles = 8.0467 km"), ("convert 70 f to c", "21.1 °C"),
+                           ("how many days until 14 March?", "74 days, until Sunday 14 March 2027."),
+                           ("what day is it in 100 days", "Friday 9 April 2027."), ("what day was 6 June 1944?", "Tuesday 6 June 1944."),
+                           ("how long is it from 22:45 to 06:10", "7 hours and 25 minutes."),
+                           ("how many r's in strawberry?", "3. s t r a w b e r r y")):
+            self.assertEqual(reckon.answer(line, day), said)
+        for line in ("what is 24/7", "2024-2025", "3/5/2026", "1/0", "9**9**9", "what day is 31 February", "what is love",
+                     "how many people live in Rabat", "555-1234", "remind me at 6"):
+            self.assertIsNone(reckon.answer(line, day), line)
+        for bad in ("__import__('os')", "a+1", "(" * 100, "1" * 200):
+            with self.assertRaises(ValueError):
+                reckon.calculate(bad)
+
+    def test_sums_in_words(self):
+        import reckon
+        for line in ("A jacket is 450 dirhams with 30% off. What do I pay?", "Two pens cost 8. How much are 5 pens?",
+                     "Internet costs 249 a month. How much is that in a year?", "اشتريت 3 كتب بسعر 45 درهما. كم أدفع؟"):
+            self.assertTrue(reckon.in_words(line), line)
+        for line in ("How many people died from 1914 to 1918?", "What did Einstein do in 1905 and 1915?", "How much is a flight to Paris?",
+                     "I have two exams on 14 March, how much should I study?", "Write python code: how many of 3 and 4 are odd?"):
+            self.assertFalse(reckon.in_words(line), line)
+        self.assertEqual(reckon.slips("12.5 * 2 + 4 * 3 = 31\n= 31"), ["12.5 * 2 + 4 * 3 is 37"])
+        self.assertEqual(reckon.slips("85 * 0.3 + 20 = 25.5 + 20 = 45.5\n3 x 12 = 36 eggs\n10/3 = 3.33\n120 / 8 = 15."), [])
+
+    def test_searching_in_steps(self):
+        from unittest import mock
+        import chat, web
+        self.assertEqual(web.names("When was the director of Inception born?"), ["Inception"])
+        self.assertEqual(web.names("Who wrote Season of Migration to the North?"), ["Season of Migration to the North"])
+
+        def look(*answers):
+            answers, searches, heard = list(answers), [], []
+
+            class Brain:
+                busy, low = False, False
+                def problem(self): return None
+                def run(self, messages, show, limit, heat=0.2): show(answers[0], False, True); show(answers.pop(0), True, True)
+            talk = self.talk(Brain())
+            c = {**talk.chats.new(), "temporary": True}
+
+            def search(question, best, engine, article=""):
+                searches.append(article)
+                return [{"title": article or "Film", "url": "https://x", "text": "Directed by Nolan."}]
+            with mock.patch.object(chat, "in_background", lambda work, done: done(work())), mock.patch.object(web, "search", search):
+                talk.ask(c, "/wiki When was its director born?", lambda *a: heard.append(a))
+            self.assertFalse(any("NOT FOUND" in words for words, _ in heard))
+            self.assertFalse(talk.busy())
+            return searches, heard[-1][0]
+        self.assertEqual(look("In 1970 [1]."), ([""], "In 1970 [1]."))
+        self.assertEqual(look("NOT FOUND.", "Christopher Nolan [1]", "In 1970 [1]."), (["", "Christopher Nolan"], "In 1970 [1]."))
+        self.assertEqual(look("NOT FOUND", "Nolan", "NOT FOUND"), (["", "Nolan"], chat.COULD_NOT))  # twice is enough
+        self.assertEqual(look("NOT FOUND", "NOT FOUND"), ([""], chat.COULD_NOT))
+
     def test_the_right_part_of_a_file(self):
         from chat import ROOM
         talk = self.talk()

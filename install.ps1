@@ -17,7 +17,7 @@
   $env:MSYSTEM = 'UCRT64'; $env:CHERE_INVOKING = '1'
   Write-Host "Installing Joe's parts. This can take a few minutes..."
   $p = 'mingw-w64-ucrt-x86_64-'
-  $parts = 'python', 'python-gobject', 'python-cairo', 'gtk3', 'gstreamer', 'gst-plugins-base', 'gst-plugins-good', 'enchant', 'hunspell-en', 'poppler', 'ca-certificates' | ForEach-Object { $p + $_ }
+  $parts = 'python', 'python-gobject', 'python-cairo', 'gtk3', 'gstreamer', 'gst-plugins-base', 'gst-plugins-good', 'enchant', 'hunspell-en', 'poppler', 'tesseract-ocr', 'tesseract-data-eng', 'tesseract-data-fra', 'tesseract-data-ara', 'tesseract-data-osd', 'ca-certificates' | ForEach-Object { $p + $_ }
   # Twice, because the first time may only update the installer itself.
   & "$msys\usr\bin\bash.exe" -lc 'pacman -Syu --noconfirm'
   & "$msys\usr\bin\bash.exe" -lc 'pacman -Su --noconfirm'

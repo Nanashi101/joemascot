@@ -69,20 +69,45 @@ def everywhere(question, secret):
             for r in data["results"] if r["url"].startswith(("http://", "https://"))]
 
 
-def wikipedia(question, best):
-    """Free and without a key. The start of each article, and the passages that fit."""
-    language = "ar" if re.search("[\u0600-\u06ff]", question) else "en"
-    site = f"https://{language}.wikipedia.org"
-    query = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": question[:280], "format": "json",
-                                    "srlimit": 8})
-    asked = words(question)
+ASKING = set("""what when where which who whom whose why how was were are is did does do the a an and or of in on at by for from to with
+    it its his her their they there that this some many much old tall long far high current currently please joe tell me about""".split())
+
+
+def names(question):
+    """Names in a question, such as Ibn Battuta or Season of Migration to the North. The first word has a capital anyway."""
+    rest = re.sub(r"^\W*[\w']+", "", question)
+    found = re.findall(r"(?<![\w])[A-Z][\w'’-]+(?:\s+(?:(?:of|the|to|and|al|de|la|du|ibn|for)\s+){0,2}[A-Z][\w'’-]+)*", rest)
+    return sorted(dict.fromkeys(found), key=len, reverse=True)
+
+
+def titles(site, wanted):
+    """The names of the articles that a search finds."""
+    query = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": wanted[:280], "format": "json", "srlimit": 8})
     for wait in (1, 0):  # the search is sometimes too busy for a moment
         data = json.loads(get(f"{site}/w/api.php?{query}"))
         if "query" in data:
             break
         time.sleep(wait)
-    titles = sorted((r["title"] for r in data["query"]["search"]),
-                    key=lambda title: -len(asked & words(title)))[:RESULTS]
+    return [r["title"] for r in data["query"]["search"]]
+
+
+def wikipedia(question, best, article=""):
+    """Free and without a key. The start of each article, and the passages that fit. article: open this one first."""
+    language = "ar" if re.search("[\u0600-\u06ff]", question) else "en"
+    site = f"https://{language}.wikipedia.org"
+    asked = words(question)
+    if article:
+        chosen = titles(site, article)[:RESULTS - 1]
+    else:  # the words that matter find better articles than the whole sentence
+        short = " ".join(w for w in re.findall(r"[\w'’-]+", question) if w.lower() not in ASKING) or question
+        chosen = sorted(titles(site, short), key=lambda title: -len(asked & words(title)))[:RESULTS]
+        for name in names(question)[:1]:
+            if name.lower() != short.lower() and not any(name.lower() == t.lower() for t in chosen):
+                try:
+                    chosen[1:] = (titles(site, name)[:1] + chosen[1:])[:RESULTS - 1]  # what the question starts from
+                except (OSError, KeyError, ValueError):
+                    pass
+    chosen = list(dict.fromkeys(chosen))
 
     def read(title):
         url = f"{site}/wiki/{urllib.parse.quote(title.replace(' ', '_'))}"
@@ -92,14 +117,14 @@ def wikipedia(question, best):
             return None  # the other articles may still do
         parts = [p for p in paragraphs(page) if not re.match(r"[\^↑]|\[?edit", p) and "Retrieved" not in p
                  and "redirects here" not in p and "(disambiguation)" not in p and "redirect here" not in p]
-        first = title == titles[0]  # the best match gets the most room, and its start has the main facts
+        first = title == chosen[0]  # the best match gets the most room, and its start has the main facts
         long = [p for p in parts if len(p) > 120]
         start = "\n".join(long[:4])[:2100 if first else 250]
         rest = [p for p in parts if p not in long[:4 if first else 1]]
         return {"title": title, "url": url, "text": start + "\n" + best(rest, question, 350 if first else 150)}
 
     with concurrent.futures.ThreadPoolExecutor(RESULTS) as pool:
-        return [found for found in pool.map(read, titles) if found]
+        return [found for found in pool.map(read, chosen) if found]
 
 
 class Paragraphs(html.parser.HTMLParser):
@@ -159,6 +184,8 @@ def switch(name=None):
     return f"Web search now uses {name.capitalize()}."
 
 
-def search(question, best, use=None):
+def search(question, best, use=None, article=""):
     """Results with text. best(paragraphs, question, room) picks passages. Raises if it can't be reached."""
-    return everywhere(question, key()) if (use or engine()) == "tavily" else wikipedia(question, best)
+    if (use or engine()) == "tavily":
+        return everywhere(f"{article}: {question}" if article else question, key())
+    return wikipedia(question, best, article)

@@ -6,11 +6,13 @@
 import os
 import platform
 import sys
+import tempfile
 import time
 
 import cairo
 
 import services
+from chat import read_file
 from desktop import DesktopJoe, GLib, Gtk
 from spelling import Dictionaries
 from system import free_memory, threads, total_memory
@@ -40,6 +42,24 @@ def picture(window, name):
         surface.write_to_png(os.path.join(sys.argv[1], name + ".png"))
 
 
+def read_a_scan():
+    """Draw a page, and let him read the picture."""
+    surface = cairo.ImageSurface(cairo.FORMAT_RGB24, 900, 300)
+    cr = cairo.Context(surface)
+    cr.set_source_rgb(1, 1, 1), cr.paint(), cr.set_source_rgb(0, 0, 0)
+    cr.set_font_size(44)
+    for i, words in enumerate(("Joe can read this page.", "The library opens at nine.")):
+        cr.move_to(60, 100 + 80 * i), cr.show_text(words)
+    with tempfile.TemporaryDirectory() as place:
+        path = os.path.join(place, "scan.png")
+        surface.write_to_png(path)
+        try:
+            text = " ".join(read_file(path)[1].split())
+        except ValueError as problem:
+            return False, str(problem)
+    return "library opens at nine" in text, text
+
+
 def main():
     print(platform.platform(), platform.machine(), "Python", platform.python_version())
     print(f"{total_memory()} MB of memory, {free_memory()} MB free, {os.cpu_count()} cores, he uses {threads()}")
@@ -60,6 +80,7 @@ def main():
     report("big window", wait(lambda: joe.platform.get_mapped(), 5))
     wait(lambda: False, 1)
     picture(joe.platform, "big")
+    report("he reads scans", *read_a_scan())
     problem = joe.brain.problem()
     report("the AI is installed", not problem, problem or "")
     if not problem:

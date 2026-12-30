@@ -298,7 +298,7 @@ class Platform(Gtk.Window):
             found, problems = [], []
             for path in paths:
                 try:
-                    found.append(read_file(path))
+                    found.append(read_file(path, tell=lambda words: GLib.idle_add(lambda: chat is self.chat and self.show_status(words) and False)))
                 except ValueError as problem:
                     problems.append(str(problem))
             return found, problems

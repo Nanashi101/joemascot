@@ -31,7 +31,7 @@ class Library:
         try:
             stamp = os.path.getmtime(path)
             if self.books.get(name, (None,))[0] != stamp:
-                text = read_file(path, BOOK)[1]
+                text = read_file(path, BOOK, scans=False)[1]  # it would take minutes while you wait
                 parts = (["## " + p.strip() for p in text.split("\n## ")[1:]] if name.endswith(".md") and "\n## " in text
                          else pieces(" ".join(text.split("\n")) if text.count("\n\n") < 5 else
                                      "\n".join(" ".join(p.split()) for p in text.split("\n\n")), 450))

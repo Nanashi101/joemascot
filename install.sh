@@ -13,11 +13,12 @@ if [ "$(uname)" = Darwin ]; then
   fi
   export PATH="/opt/homebrew/bin:$PATH"
   echo "Installing what Joe is built on. This can take a few minutes..."
-  brew install --quiet git gtk+3 pygobject3 py3cairo gstreamer enchant adwaita-icon-theme poppler
+  brew install --quiet git gtk+3 pygobject3 py3cairo gstreamer enchant adwaita-icon-theme poppler tesseract
   python=/opt/homebrew/bin/python3
 else
   sudo apt-get install -y git curl python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-atspi-2.0 gir1.2-gstreamer-1.0 \
-    gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-pulseaudio libenchant-2-2 hunspell-en-us poppler-utils
+    gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-pulseaudio libenchant-2-2 hunspell-en-us poppler-utils \
+    tesseract-ocr tesseract-ocr-fra tesseract-ocr-ara
   python=/usr/bin/python3
 fi
 if [ -d "$home/.git" ]; then git -C "$home" pull --ff-only
@@ -27,5 +28,6 @@ cd "$home"
 "$python" -c 'import gi, cairo; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk'
 [ -f "$HOME/.config/joemascot/me.json" ] || "$python" welcome.py ${JOE_ANSWERS:-}
 "$python" brain.py ${JOE_BRAIN:-} || true
+"$python" scan.py || true
 "$python" launcher.py
 echo; echo "Done. Open Joe from your apps. If something is wrong, run: $python $home/check.py"

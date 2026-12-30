@@ -34,6 +34,8 @@ There are two of him:
 |---|---|
 | **Chat** | A small box in his widget, and a big window with saved chats, files, web search and help with writing |
 | **Local AI** | Runs on the processor, without an account. Your questions stay on the laptop, except what you search the web for |
+| **Files and scans** | Reads PDF, Word, text, photos and scanned pages in English, French and Arabic, and answers questions about them |
+| **Sums, dates and units** | Worked out by code, not guessed by the AI: `12% of 340`, `5 miles in km`, `how many days until 14 March` |
 | **Memory** | Remembers what you tell him, and learns from your own sentences when you leave a chat |
 | **Music** | Plays your Music folder, and controls your browser or other players |
 | **Calendar and to-do** | Reminders in plain words, such as "remind me to call mom at 6pm" |
@@ -173,6 +175,8 @@ two windows, each only as big as what you see.
 | `personality.py`, `language.py`, `spelling.py` | His character, your language, red lines |
 | `memory.py`, `reflect.py` | What he knows and learns about you |
 | `library.py`, `web.py`, `papers.py` | Books, web search, research papers |
+| `reckon.py`, `scan.py` | Sums, dates and units; scanned pages and photos |
+| `nostr.py`, `people.py`, `meeting.py`, `avatars.py` | Global and private chats |
 | `exam.py`, `care.py`, `sounds.py` | Exam mode, fish and the weekly report, his noises |
 | `visit.py`, `visitor.py`, `update.py` | Visits to friends, the visiting Joe, the update button |
 | `music.py`, `services.py` | Music, weather, to-do list, pomodoro |

@@ -28,6 +28,11 @@ Ordinary code handles these, not the AI. They are instant and work even without 
 | `what do I have today` / `tomorrow` | Reads your to-do list |
 | `start 45 minutes` | Starts the pomodoro (25, 30, 35, 40, 45 or 60) |
 | `pause` | Pauses the pomodoro |
+| `17*23+4`, `12% of 340` | Works it out |
+| `5 miles in km`, `70 f to c` | Converts it |
+| `how many days until 14 March` | Counts. Also `what day is it in 100 days` and `what day was 6 June 1944` |
+| `how long is it from 22:45 to 06:10` | 7 hours and 25 minutes |
+| `how many r in strawberry` | Counts letters, which AI models are bad at |
 
 Start the sentence like the examples. "Could you maybe remind me..." goes to the AI, which
 cannot set reminders, even if it says it did.
@@ -85,9 +90,11 @@ Standard Arabic is in between. Short questions and translations can be fine, but
 test named Marrakech as Morocco's capital. Better instructions fixed that one, not the
 weakness behind it.
 
-It got `17 x 23` right, but use a calculator for anything that matters.
+**Sums told in words** ("a jacket is 450 dirhams with 30% off, what do I pay?") are worked out in short steps, so you can follow
+them. In a test with 21 such questions that raised the 2B model from 11 right answers to 17, about as fast as before. Code checks the
+arithmetic in each step and warns you about a slip, but it can't see when the steps themselves are the wrong ones. Check what matters.
 
-It can't open programs, see your screen or look at pictures. It only goes online or reads a file
+It can't open programs or see your screen, and it only sees the words in a picture. It only goes online or reads a file
 when you ask it to.
 
 **The danger is that it sounds just as sure when it is wrong.** Don't rely on it for health,
@@ -98,7 +105,9 @@ money, legal or school answers. Check those, or ask a bigger AI.
 Click the corner arrows at the top of Joe's widget for the big window. It has saved chats, longer
 answers, files and web search. **Ctrl+N** starts a new chat, **Shift+Enter** makes a new line.
 
-**Files:** text, code, CSV, PDF and Word (.docx), up to 20 MB. No pictures or scanned pages. The
+**Files:** text, code, CSV, PDF, Word (.docx) and pictures, up to 20 MB. Scanned pages and photos of text
+are read by Tesseract, on your computer, in English, French and Arabic. That takes a few seconds a page, for at most 60 pages.
+It handles printed text well, also from a photo lying on its side. Handwriting, formulas and tables come out wrong. The
 model reads slowly, so for a long file Joe picks the parts that share words with your question, and
 tells you how much he read. Ask about something specific: "summarise this" only sees the start of
 a long file.
@@ -126,7 +135,7 @@ Work on one paragraph or one page at a time, and put your text after a colon. A 
 a minute. Tell him about your project once, with `remember that my thesis is about ...`.
 
 **The library** is the folder `~/.local/share/joemascot/library` (the **Library** button opens it). Drop in
-books, articles or your university's rules as PDF, Word or text, and Joe uses them from the next
+books, articles or your university's rules as PDF, Word or text (no scans), and Joe uses them from the next
 question on. This is looking things up, not training: he reads a passage or two per question, not the
 whole book. It starts with:
 
@@ -264,6 +273,10 @@ This doesn't make the model itself smarter. It makes him know you better.
 Start with `/web_search`, or switch on **Web search** in the big window. An answer takes about
 25 to 35 seconds. Only your question is sent, never your notes, files or chats.
 
+**He can search in two steps.** If the first pages don't have the answer, he picks a name from them and looks once more. So "When was
+the director of Inception born?" leads him from the film to Christopher Nolan. That second look takes about 20 seconds more, and
+only happens when it's needed.
+
 **It is better than asking without it, but not reliable.** Finding pages works well. The small
 model then sometimes misreads them. In tests on 30 December 2026:
 
@@ -353,7 +366,7 @@ you don't know, and `stop` ends it.
 
 - **When a question comes back:** after a right answer in 1, 3, 7, 16, 35 and then 80 days. After a wrong one, tomorrow.
 - **The AI doesn't write the questions**, plain code does. So they can't contain something that isn't in your notes, but some
-  will be dull or odd. Notes with whole sentences work best. Lists, formulas and scanned pages don't.
+  will be dull or odd. Notes with whole sentences work best. Lists and formulas don't. Scanned pages can have reading mistakes.
 - `/exam` alone repeats what is waiting, `/exam biology` asks about one course, `/exam forget biology` deletes it.
 
 ## Fish, petting and the weekly report

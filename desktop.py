@@ -24,6 +24,7 @@ from memory import COMMAND as MEMORY
 from memory import Memory
 from music import Music
 import personality
+import reckon
 from me import ME
 from meeting import Meeting
 from people import GLOBAL, People
@@ -326,7 +327,16 @@ class DesktopJoe(Cat):
                 joke = self.character.remark(question) if good and not REWRITE.match(question) else ""
                 self.popup.speaking = True
                 self.answer(words + (f"\n\n{joke}" if joke else ""), finished)
-            self.brain.ask(question, self.facts(), show, self.known(question))
+            def show_sum(words, finished, good):
+                slip = reckon.warning(words) if finished and good else ""
+                if finished and good:
+                    self.brain.history.append((question, words))  # for "and with 30%?"
+                self.popup.speaking = True
+                self.answer(words + (f"\n\n{slip}" if slip else ""), finished)
+            if reckon.in_words(question) and not REWRITE.match(question):
+                self.brain.run(reckon.messages(question), show_sum, 200, heat=0)
+            else:
+                self.brain.ask(question, self.facts(), show, self.known(question))
             self.small_talk.append({"role": "user", "text": question})
 
     def go_big(self):
@@ -446,7 +456,7 @@ class DesktopJoe(Cat):
             self.pomo.toggle(at)
             self.popup.show_pomodoro()
             return "Paused. Don't be long."
-        return None
+        return reckon.answer(line, now.date())
 
     def extras(self, line, now):
         """Exams, fish, the weekly report, sounds, visits and updates."""
