@@ -1,0 +1,6 @@
+{
+  "uuid": "joemascot@local",
+  "name": "Joe Mascot",
+  "description": "Tells Joe where the mouse pointer is, so Joe's eyes can follow it on Wayland. It reads nothing else.",
+  "shell-version": ["42"]
+}
