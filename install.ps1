@@ -1,5 +1,5 @@
 # Installs Joe on Windows 10 or 11, or updates him. Paste this in PowerShell:
-#   irm https://raw.githubusercontent.com/Nanashi101/joemascot/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/Nanashi101/joemascot/stable/install.ps1 | iex
 # Your chats, notes and settings are kept somewhere else, so an update doesn't touch them.
 & {
   $ErrorActionPreference = 'Stop'
@@ -17,7 +17,7 @@
   $env:MSYSTEM = 'UCRT64'; $env:CHERE_INVOKING = '1'
   Write-Host "Installing Joe's parts. This can take a few minutes..."
   $p = 'mingw-w64-ucrt-x86_64-'
-  $parts = 'python', 'python-gobject', 'python-cairo', 'gtk3', 'gstreamer', 'gst-plugins-base', 'gst-plugins-good', 'enchant', 'hunspell-en', 'poppler', 'tesseract-ocr', 'tesseract-data-eng', 'tesseract-data-fra', 'tesseract-data-ara', 'tesseract-data-osd', 'ca-certificates' | ForEach-Object { $p + $_ }
+  $parts = 'python', 'python-gobject', 'python-cairo', 'gtk3', 'gstreamer', 'gst-plugins-base', 'gst-plugins-good', 'enchant', 'hunspell-en', 'poppler', 'tesseract-ocr', 'tesseract-data-eng', 'tesseract-data-fra', 'tesseract-data-ara', 'ca-certificates' | ForEach-Object { $p + $_ }
   # Twice, because the first time may only update the installer itself.
   & "$msys\usr\bin\bash.exe" -lc 'pacman -Syu --noconfirm'
   & "$msys\usr\bin\bash.exe" -lc 'pacman -Su --noconfirm'
@@ -27,9 +27,10 @@
   $before = $env:Path
   $env:Path = "$msys\usr\bin;$before"  # git needs its neighbours to reach the internet
   $git = "$msys\usr\bin\git.exe"; $python = "$msys\ucrt64\bin\python.exe"
-  if (Test-Path "$joe\.git") { & $git -C $joe pull --ff-only; Must 'Updating Joe' }
+  $from = if ($env:JOE_FROM) { $env:JOE_FROM } else { 'origin/stable' }  # the newest version that passed its tests on all three systems
+  if (Test-Path "$joe\.git") { & $git -C $joe fetch --quiet origin; & $git -C $joe merge --ff-only $from; Must 'Updating Joe' }
   elseif (Test-Path $joe) { throw "There is already something else in $joe. Move it, and run this again." }
-  else { & $git clone --quiet https://github.com/Nanashi101/joemascot.git $joe; Must 'Downloading Joe' }
+  else { & $git clone --quiet https://github.com/Nanashi101/joemascot.git $joe; Must 'Downloading Joe'; & $git -C $joe reset --quiet --hard $from; Must 'Downloading Joe' }
   $env:Path = $before
 
   $answers = @(if ($env:JOE_ANSWERS) { $env:JOE_ANSWERS -split ' ' })

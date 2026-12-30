@@ -7,6 +7,7 @@ permissions:
   contents: read
 env:
   JOE_ANSWERS: --name Sam --city Rabat --manners rude
+  JOE_FROM: base  # install the version that is being tested
 jobs:
   windows:
     runs-on: windows-latest
@@ -86,3 +87,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: linux, path: shots}
+  stable:  # what "Update Joe" and the install lines give people
+    needs: [windows, mac, linux]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HERE: repos/${{ github.repository }}
+    steps:
+      - name: Move stable to this version
+        run: |
+          case "$(gh api "$HERE/compare/stable...$GITHUB_SHA" --jq .status)" in
+            ahead) gh api -X PATCH "$HERE/git/refs/heads/stable" -f sha="$GITHUB_SHA" -F force=false --jq .object.sha ;;
+            identical|behind) echo "stable has this version already" ;;
+            *) echo "stable is not an older version of this"; exit 1 ;;
+          esac

@@ -890,11 +890,15 @@ class Together(unittest.TestCase):
         self.assertEqual(update.news(self.folder), 0)
         subprocess.run(["git", "init", "-q", "-b", "main", there], check=True)
         commit("1")
+        git(there, "branch", "stable")
         subprocess.run(["git", "clone", "-q", there, here], check=True, capture_output=True)
         self.assertIn("newest", update.update(here))
         commit("2")
+        self.assertEqual(update.news(here), 0)  # not tested yet
+        git(there, "branch", "-f", "stable")
         self.assertEqual((update.news(here), update.update(here), update.news(here)), (1, "new", 0))
         commit("3")
+        git(there, "branch", "-f", "stable")
         write(here, "my own change")
         self.assertIn("couldn't update", update.update(here))
         with open(os.path.join(here, "a.py")) as f:

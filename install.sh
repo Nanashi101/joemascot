@@ -1,6 +1,6 @@
 #!/bin/bash
 # Installs Joe on macOS (M chip) or Ubuntu/Debian, or updates him. Paste this in a terminal:
-#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nanashi101/joemascot/main/install.sh)"
+#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nanashi101/joemascot/stable/install.sh)"
 # Your chats, notes and settings are kept somewhere else, so an update doesn't touch them.
 set -euo pipefail
 home="${JOE_HOME:-$HOME/joemascot}"
@@ -21,9 +21,10 @@ else
     tesseract-ocr tesseract-ocr-fra tesseract-ocr-ara
   python=/usr/bin/python3
 fi
-if [ -d "$home/.git" ]; then git -C "$home" pull --ff-only
+from="${JOE_FROM:-origin/stable}"  # the newest version that passed its tests on all three systems
+if [ -d "$home/.git" ]; then git -C "$home" fetch --quiet origin; git -C "$home" merge --ff-only "$from"
 elif [ -e "$home" ]; then echo "There is already something else in $home. Move it, and run this again."; exit 1
-else git clone --quiet https://github.com/Nanashi101/joemascot.git "$home"; fi
+else git clone --quiet https://github.com/Nanashi101/joemascot.git "$home"; git -C "$home" reset --quiet --hard "$from"; fi
 cd "$home"
 "$python" -c 'import gi, cairo; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk'
 [ -f "$HOME/.config/joemascot/me.json" ] || "$python" welcome.py ${JOE_ANSWERS:-}

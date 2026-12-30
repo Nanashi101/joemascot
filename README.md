@@ -80,7 +80,7 @@ To update Joe later, right-click him and choose **Update Joe**, or run the same 
 Open **PowerShell** from the Start menu and paste:
 
 ```
-irm https://raw.githubusercontent.com/Nanashi101/joemascot/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Nanashi101/joemascot/stable/install.ps1 | iex
 ```
 
 It installs [MSYS2](https://www.msys2.org), which has the parts Joe is built on. Windows asks for permission once. Then open
@@ -91,7 +91,7 @@ It installs [MSYS2](https://www.msys2.org), which has the parts Joe is built on.
 Install [Homebrew](https://brew.sh) if you don't have it. Then open **Terminal** and paste:
 
 ```
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nanashi101/joemascot/main/install.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nanashi101/joemascot/stable/install.sh)"
 ```
 
 Then open **Joe** from the Applications folder in your home folder, or with Spotlight. Macs with an Intel chip don't work: the
@@ -213,6 +213,9 @@ protocol, over four public relays (the list is at the top of `nostr.py`). There 
 Joe can commit and push his own code. Switch it on in your copy with `git config joe.autosave true`. He then does it on the
 `main` branch, when nothing has changed for five minutes and the tests pass. He stops if a line looks like a key, a password, an email address, or your name or city. New files that aren't Python need
 `git add` first.
+
+**Other people get it later.** GitHub tests each new version of `main` on Windows, macOS and Linux. Only when all three pass, it moves the
+branch `stable` there, and that is what **Update Joe** and the install lines use.
 
 ## Tests
 
