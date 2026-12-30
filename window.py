@@ -27,7 +27,7 @@ CSS = b"""
 .joe textview, .joe textview text { background: #FFFFFF; caret-color: #17181A; }
 .joe .box { border: 1px solid #17181A; border-radius: 2px; background: #FFFFFF; }
 .joe .keys button { border-color: #17181A; background: #FFFFFF; padding: 2px; min-height: 26px; }
-.joe .keys button:hover, .joe .keys button:checked { background: #EE9A3A; }
+.joe .keys button:hover, .joe .keys button:checked, .joe .keys button.today { background: #EE9A3A; }
 .joe .keys label { font-size: 16px; }
 .joe .warning { background: #D5433B; color: #FFFFFF; padding: 4px 8px; border-radius: 2px; }
 .joe .joke { font-style: italic; color: #A0560A; }

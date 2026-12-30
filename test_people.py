@@ -259,7 +259,7 @@ class ArabicKeyboard(unittest.TestCase):
         keys = [k for row in ROWS for k in row[0]] + LAST
         self.assertEqual(set("ابتثجحخدذرزسشصضطظعغفقكلمنهويءآأإؤئىة") - set("".join(keys)), set())
         self.assertEqual([(len(a), len(b)) for a, b in ROWS], [(12, 12)] * 4)
-        self.assertEqual(set("\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652") - set("".join(ROWS[1][1] + ROWS[2][1])), set())
+        self.assertEqual(set("\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652") - set("".join(k for row in ROWS for k in row[1])), set())
 
     def test_it_writes_at_the_cursor(self):
         from cat import Gtk
@@ -285,6 +285,41 @@ class ArabicKeyboard(unittest.TestCase):
             box.select_region(0, -1) if box is words else box.emit("select-all", True)
             by_name["لا"].clicked()
             self.assertEqual(now(), "لا")  # what was selected is replaced
+
+    def test_the_real_keys(self):
+        from types import SimpleNamespace
+        from unittest import mock
+        import keyboard
+        from cat import Gdk, Gtk
+        self.assertEqual(sorted(map(len, keyboard.PLACES)), [10, 12, 12, 12])
+        self.assertEqual(len(keyboard.WRITES), 47)  # no place is there twice
+        if keyboard.WINDOWS:
+            self.assertEqual(keyboard.place(SimpleNamespace(hardware_keycode=0x20)), 57)  # the space bar
+        window, box = Gtk.Window(), Gtk.Entry()
+        window.add(box)
+        keys = keyboard.Keyboard(box)
+        toggle, q, shift = keys.switch(), keyboard.PLACES[1][0], Gdk.ModifierType.SHIFT_MASK
+
+        def press(place, state=0, keyval=0):
+            with mock.patch.object(keyboard, "place", lambda event: event.hardware_keycode):
+                return keys.on_key(box, SimpleNamespace(hardware_keycode=place, state=Gdk.ModifierType(state), keyval=keyval))
+        self.assertFalse(press(q))  # the keyboard is closed
+        self.assertTrue(press(0, Gdk.ModifierType.CONTROL_MASK, Gdk.KEY_k))
+        self.assertTrue(toggle.get_active() and press(q) and press(q, shift))
+        self.assertEqual(box.get_text(), "ض\u064e")
+        lit = keys.keys[12][0].get_style_context()
+        self.assertTrue(lit.has_class("today"))
+        end = time.monotonic() + 5
+        while lit.has_class("today") and time.monotonic() < end:
+            Gtk.main_iteration_do(False)
+        self.assertFalse(lit.has_class("today"))  # only for a moment
+        self.assertFalse(press(q, Gdk.ModifierType.CONTROL_MASK) or press(9999))
+        press(0, 0, Gdk.KEY_Shift_L)
+        self.assertEqual(keys.keys[12][0].get_label(), "◌\u064e")
+        keys.on_release(box, SimpleNamespace(keyval=Gdk.KEY_Shift_L))
+        self.assertEqual(keys.keys[12][0].get_label(), "ض")
+        keys.latin.set_active(True)
+        self.assertFalse(press(q))
 
 
 class Faces(unittest.TestCase):

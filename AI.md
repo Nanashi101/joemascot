@@ -343,8 +343,12 @@ Restart Joe after a change.
 
 ## Arabic keyboard
 
-The **ع** button beside the chat box, in the big window and in the People window, opens a keyboard on the screen. Click the letters, and they
-appear at the cursor. **⇧** has the vowel marks, the Arabic digits and more signs, for one key at a time.
+The **ع** button beside the chat box, in the big window and in the People window, opens a keyboard on the screen. **Ctrl+K** does the same.
+
+- **With the mouse:** click the letters, and they appear at the cursor. **⇧** has the vowel marks and more signs, for one key at a time.
+- **With your own keys:** while it is open, they write Arabic too. What counts is the place of a key, not what is printed on it: the first
+  letter key (Q, or A on a French keyboard) is the first Arabic letter. The key you press lights up on the screen. Hold Shift for the vowel marks.
+- **abc** gives your keys their own letters back while the keyboard stays open. Shortcuts such as Ctrl+C always work.
 
 ## Arabic commands
 

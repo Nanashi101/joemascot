@@ -46,7 +46,7 @@ There are two of him:
 | **Visits** | Your Joe hops over to a friend's screen with a message |
 | **Global and private chats** | With other people who have a Joe, over the open protocol Nostr. Off until you join. See [Your data](#your-data) |
 | **Weekly report** | On Sunday evening, in his own tone |
-| **Arabic keyboard** | On the screen, with the **ع** button beside the chat box |
+| **Arabic keyboard** | The **ع** button beside the chat box, or Ctrl+K. Click the letters, or type them with your own keys |
 | **Languages** | Answers in the language you write in. Spelling mistakes get a red line |
 
 He looks up while he thinks, hums while he writes, and falls asleep when nothing happens.
