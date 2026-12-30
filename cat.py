@@ -55,6 +55,8 @@ STATES = {
 }
 ZZZ = 18  # room above a sleeping Joe
 SLEEP_AFTER = 60  # quiet seconds before Joe dozes off
+STROKE = 110  # how far the mouse goes back and forth over his head before he counts it as petting
+EATS_FOR = 1.6
 SCARE = 0.9  # how long waking up is a shock
 SCAN = (-4, -1, 1, 4)  # eyes step along a line, then jump back, like reading
 
@@ -139,6 +141,8 @@ def clear(window):
 class Cat(Gtk.Window):
     """Subclasses say what the panel shows (content) and what a click does (clicked)."""
     place_name = "place.json"
+    patch = ORANGE, GREY  # on his forehead
+    sulky = False
     default_place = None  # x and y, or None for the bottom left corner
 
     # GNOME lets nothing that lies behind a window be clicked, not even behind its see-through parts.
@@ -159,7 +163,8 @@ class Cat(Gtk.Window):
         self.animate = Gtk.Settings.get_default().get_property("gtk-enable-animations")
         self.stretch, self.alert, self.lid = Tween(0.96), Tween(0), Tween(1)
         self.look, self.look_y, self.panel = Tween(0), Tween(0), Tween(0)
-        self.hop_began = self.scared_at = self.asked_at = -9.0
+        self.hop_began = self.scared_at = self.asked_at = self.fed_at = self.pet_until = -9.0
+        self.stroke = [0, 0, 0, 0, 0.0]  # last x, direction, distance, turns, when
         self.state, self.since = "idle", time.time()
         self.text, self.buttons = "", ()
         self.hover = None
@@ -181,7 +186,7 @@ class Cat(Gtk.Window):
             window.connect("leave-notify-event", self.on_leave)
         self.connect("hide", lambda *_: self.bubble.hide())
         self.connect("show", lambda *_: self.fit())
-        self.connect("destroy", lambda *_: (self.bubble.destroy(), Gtk.main_quit()))
+        self.connect("destroy", lambda *_: (self.bubble.destroy(), self.gone()))
 
         area = self.workarea(0, 0, primary=True)
         try:
@@ -197,6 +202,20 @@ class Cat(Gtk.Window):
     def content(self):
         """The panel's text and the names of its buttons. No text means no panel."""
         return "", ()
+
+    def gone(self):
+        """His window was closed."""
+        Gtk.main_quit()
+
+    def menu_items(self):
+        """What a right click offers: [(words, what to do)]"""
+        return [("Quit Joe", self.destroy)]
+
+    def petted(self):
+        """Somebody strokes his head."""
+
+    def woken(self):
+        """The mouse woke him up."""
 
     def clicked(self, target):
         """Joe ("joe"), one of the buttons or the rest of the bubble ("bubble") was clicked."""
@@ -227,8 +246,9 @@ class Cat(Gtk.Window):
             mine = (middle - 50, -12, 100, HEIGHT + 12)
         else:
             tall = max(self.stretch.value, self.stretch.target)
+            above = ZZZ if self.state == "sleep" or self.happy() else 0
             edge = 5 if self.alert.value > 0.01 or self.alert.target else 2
-            top = int(FLOOR - 53 * tall - edge) - (ZZZ if self.state == "sleep" else 0)
+            top = int(FLOOR - 53 * tall - edge) - above
             half = 28 + edge + (2 if self.state == "sleep" else 0)  # he nods
             mine = (middle - half, top, 2 * half, FLOOR + edge - top)
         if not self.text or not (self.panel.target or self.panel.value > 0.01):
@@ -340,6 +360,8 @@ class Cat(Gtk.Window):
         dy = y - (top + FLOOR - 22)
         far = max(math.hypot(dx, dy), 1)
         reach = min(1, far / 150)  # small glances when the pointer is close
+        if self.sulky:
+            dx = -dx  # he won't look at you
         look, look_y = round(5 * reach * dx / far, 1), round(4 * reach * dy / far, 1)
         if (look, look_y) != (self.look.target, self.look_y.target):
             self.look.to(look, 0.12 if self.animate else 0)
@@ -429,7 +451,7 @@ class Cat(Gtk.Window):
 
     def on_frame(self):
         moving = any(t.moving for t in (self.stretch, self.alert, self.lid, self.look, self.look_y, self.panel))
-        moving = moving or self.hopping() or self.scare() is not None
+        moving = moving or self.hopping() or self.scare() is not None or self.happy() or self.eating() is not None
         self.fit()  # after that, so the last frame is the resting size
         self.queue_draw()
         self.bubble.queue_draw()
@@ -455,8 +477,12 @@ class Cat(Gtk.Window):
                 cr.paint_with_alpha(self.panel.value)
             return True
         self.draw_joe(cr)
+        if self.eating() is not None:
+            self.draw_fish(cr, self.eating())
         if self.state == "sleep":
             self.draw_zzz(cr)
+        elif self.happy():
+            self.draw_hearts(cr)
         elif self.scare() is not None:
             t = self.scare()
             side = -1 if self.flipped else 1
@@ -522,7 +548,7 @@ class Cat(Gtk.Window):
         cr.save()
         head_path(cr)
         cr.clip()
-        for color, left in ((ORANGE, 28), (GREY, 50)):
+        for color, left in zip(self.patch, (28, 50)):
             cr.save()
             cr.rectangle(left, 0, 22, 60)
             cr.clip()
@@ -608,6 +634,44 @@ class Cat(Gtk.Window):
             x = self.slot() + JOE_WIDTH / 2 + side * (4 + 18 * t)  # close to his head, to keep the window small
             self.draw_letter(cr, "z", int(8 + 4 * t), x, 34 - 12 * t, math.sin(math.pi * t))
 
+    def draw_hearts(self, cr):
+        side = -1 if self.flipped else 1
+        for i in range(2):
+            t = (time.monotonic() / 1.5 + i / 2) % 1 if self.animate else 0.5
+            x, y, r = self.slot() + JOE_WIDTH / 2 + side * (6 + 15 * i + 3 * math.sin(6 * t)), 42 - 16 * t, 3.2 + 1.2 * t
+            cr.move_to(x, y + 1.6 * r)
+            cr.curve_to(x - 2.4 * r, y - 0.2 * r, x - 1.1 * r, y - 1.7 * r, x, y - 0.4 * r)
+            cr.curve_to(x + 1.1 * r, y - 1.7 * r, x + 2.4 * r, y - 0.2 * r, x, y + 1.6 * r)
+            cr.set_source_rgba(*RED, math.sin(math.pi * t))
+            cr.fill_preserve()
+            cr.set_source_rgba(*INK, math.sin(math.pi * t))
+            cr.set_line_width(0.9)
+            cr.stroke()
+
+    def draw_fish(self, cr, t):
+        """In front of his mouth, one bite smaller each time."""
+        cr.save()
+        cr.translate(self.slot() + JOE_WIDTH / 2 + 3 + (8 * (1 - t / 0.15) if t < 0.15 else 0), FLOOR - 7)
+        left = 1 if t < 0.2 else 1 - min(4, int((t - 0.2) / 0.2) + 1) / 4
+        cr.rectangle(-14 + 30 * (1 - left), -10, 40, 20)  # his mouth is on the left
+        cr.clip()
+        for line in (True, False):
+            cr.new_path()
+            cr.move_to(-12, 0)
+            cr.curve_to(-6, -8, 4, -7, 9, 0)
+            cr.line_to(15, -5)
+            cr.line_to(15, 5)
+            cr.line_to(9, 0)
+            cr.curve_to(4, 7, -6, 8, -12, 0)
+            cr.close_path()
+            cr.set_source_rgb(*(INK if line else BLUE))
+            cr.set_line_width(2.4)
+            cr.stroke() if line else cr.fill()
+        cr.arc(-7, -1.5, 1.1, 0, 2 * math.pi)
+        cr.set_source_rgb(*INK)
+        cr.fill()
+        cr.restore()
+
     def draw_letter(self, cr, letter, size, x, y, alpha):
         """An outlined letter that reads on light and dark desktops."""
         layout = self.label(letter)
@@ -638,8 +702,9 @@ class Cat(Gtk.Window):
             cr.fill()
             return
         lid = self.lid.value
-        if self.state == "done" or lid < 0.15:
-            bend = -7 if self.state == "done" else 5  # happy curves up, asleep curves down
+        glad = self.state == "done" or self.happy()
+        if glad or lid < 0.15:
+            bend = -7 if glad else 5  # happy curves up, asleep curves down
             cr.move_to(12, 62)
             cr.curve_to(16, 62 + bend, 24, 62 + bend, 29, 61)
             cr.stroke()
@@ -696,6 +761,11 @@ class Cat(Gtk.Window):
             cr.set_source_rgb(*INK)
             cr.stroke()
         cr.set_source_rgb(*INK)
+        if self.sulky and not self.happy():
+            cr.move_to(43, 78)
+            cr.curve_to(46, 73, 54, 73, 57, 78)
+            cr.stroke()
+            return
         cr.move_to(42, 73)
         cr.curve_to(43, 78, 49, 78, 50, 73)
         cr.curve_to(51, 78, 57, 78, 58, 73)
@@ -710,9 +780,10 @@ class Cat(Gtk.Window):
     def on_press(self, _widget, event):
         if event.button == 3:
             menu = Gtk.Menu()
-            item = Gtk.MenuItem(label="Quit Joe")
-            item.connect("activate", lambda *_: self.destroy())
-            menu.append(item)
+            for words, action in self.menu_items():
+                item = Gtk.MenuItem(label=words)
+                item.connect("activate", lambda _item, act=action: act())
+                menu.append(item)
             menu.show_all()
             self.menu = menu  # keep it alive while it's open
             menu.popup_at_pointer(event)
@@ -738,10 +809,40 @@ class Cat(Gtk.Window):
         hover = self.hit(*self.spot(event))
         if hover == "joe" and self.state == "sleep" and self.sleepy:
             self.set_state("idle")  # a visit wakes Joe up
+            self.woken()
+        elif hover == "joe" and self.state == "idle":
+            self.stroked(event.x_root)
         if hover != self.hover:
             self.hover = hover
             self.update_panel()
         return True
+
+    def happy(self):
+        """Is he being petted?"""
+        return time.monotonic() < self.pet_until
+
+    def eating(self):
+        """How much of his fish is gone, 0 to 1, or None."""
+        t = (time.monotonic() - self.fed_at) / EATS_FOR
+        return t if 0 <= t < 1 else None
+
+    def eat(self):
+        self.fed_at = time.monotonic()
+        self.refresh()
+
+    def stroked(self, x):
+        """The mouse moved over his head. Back and forth is petting."""
+        now, (last, way, far, turns, when) = time.monotonic(), self.stroke
+        if now - when > 0.5:
+            last, way, far, turns = x, 0, 0, 0
+        going = (x > last) - (x < last)
+        turns += bool(going and way and going != way)
+        self.stroke = [x, going or way, far + abs(x - last), turns, now]
+        if self.stroke[2] > STROKE and turns >= 2:
+            new, self.pet_until = not self.happy(), now + 1.3
+            if new:
+                self.petted()
+            self.refresh()
 
     def on_leave(self, *_):
         if not self.drag and self.hover:

@@ -14,6 +14,8 @@ from cat import HEIGHT, JOE_WIDTH, MARGIN, NAME, Cat, Gdk, Gio, GLib, Gtk, only_
 from assistant import PAUSE, POMODORO, REWRITE, Assistant, Notes, agenda, reminder
 from chat import PAPERS, WEB, WRITE, Chats, Talk, tidy
 import autosave
+from care import Care
+from exam import Exam
 import history
 from language import NO_DARIJA, language
 from library import Library
@@ -21,9 +23,14 @@ from memory import COMMAND as MEMORY
 from memory import Memory
 from music import Music
 import personality
+from me import ME
 from reflect import Learned, remembered
 from services import CITY, FOCUS, Pomodoro, Todo, get_weather, in_background
+import sounds
 from system import LINUX, QUIETLY, state_dir
+import update
+from visit import Friends
+from visitor import Visitor
 from widget import DAYS, MONTHS, Widget, greeting
 from window import Platform
 
@@ -31,6 +38,8 @@ WEATHER_EVERY = 15 * 60
 RETRY_EVERY = 2 * 60
 SAVE_CODE_EVERY = 10 * 60
 NUDGE_EVERY = 2 * 60 * 60  # how often to mention things without a time
+VISITS_EVERY = 60
+NEWS_EVERY = 24 * 60 * 60
 SPEAK_FOR = 9
 WORTH_SAYING = ("sun", "rain", "snow", "storm")
 
@@ -54,6 +63,11 @@ class DesktopJoe(Cat):
                          self.learned.style, self.character.remark)
         self.memory = Memory(data_file("memory.md"), self.notes, self.learned)
         self.music, self.small_talk = Music(), []
+        self.sounds, self.care = sounds.Sounds(), Care(data_file("care.json"))
+        self.exam, self.friends = Exam(data_file("exam.json")), Friends(data_file("friends.json"))
+        self.guests, self.visitor, self.again = [], None, False
+        self.pomo.on_quit = lambda: self.care.count("quit", time.time())
+        self.todo.on_done = lambda: self.care.count("done", time.time())
         self.platform = None
         self.popup = None
         self.reminder, self.lines, self.line, self.line_until = None, [], "", 0
@@ -61,11 +75,15 @@ class DesktopJoe(Cat):
         self.nudge_at = time.time() + NUDGE_EVERY
         super().__init__()
         self.set_title("desktop joe")
-        self.connect("destroy", lambda *_: (self.pomo.save(time.time()), self.brain.stop(), self.music.stop(), self.quitting()))
+        self.connect("destroy", lambda *_: (self.pomo.save(time.time()), self.brain.stop(), self.music.stop(), self.sounds.stop(), self.quitting()))
         self.popup = Widget(self.todo, self.pomo, self.animate, self.closed, self.ask, self.go_big)
         GLib.timeout_add_seconds(1, self.tick)
         self.code_problem = ""
         GLib.timeout_add_seconds(SAVE_CODE_EVERY, self.keep_code)
+        GLib.timeout_add_seconds(VISITS_EVERY, self.look_outside)
+        GLib.timeout_add_seconds(NEWS_EVERY, self.look_for_news)
+        GLib.timeout_add_seconds(90, lambda: self.look_for_news() and False)
+        GLib.timeout_add_seconds(5 * 60, self.feel)
         self.update_weather()
 
     # --- weather --------------------------------------------------------------
@@ -84,6 +102,7 @@ class DesktopJoe(Cat):
             self.greeted = True
             hello = greeting(datetime.datetime.now().hour)
             self.say(f"{hello}!\n{news[0].upper()}{news[1:]}" if news else f"{hello}!")
+            self.feel(back=True)
             self.nudge()
         elif weather and weather["kind"] in WORTH_SAYING and (not before or before["kind"] != weather["kind"]):
             self.say(f"{NAME}, {news}")
@@ -99,11 +118,17 @@ class DesktopJoe(Cat):
         if loose:
             more = f" and {len(loose) - 3} more" if len(loose) > 3 else ""
             self.say(f"{NAME}, still to do: {', '.join(loose[:3])}{more}")
+        again = self.exam.due(datetime.date.today())
+        if again:
+            self.say(f"{again} exam question{'s' if again > 1 else ''} to repeat before you forget. Write /exam")
 
     def tick(self):
         """Once a second: the pomodoro, reminders, then whatever else Joe has to say."""
         now, before = time.time(), (self.reminder and id(self.reminder), self.line)
         phase_change = self.pomo.tick(now)
+        if phase_change and self.pomo.phase == "rest":  # a round is finished
+            self.care.earn()
+            phase_change += " You earned me a fish."
         if phase_change and not self.popup.is_open:  # the open window shows it itself
             self.say(phase_change)
         due = self.todo.due(now)
@@ -111,11 +136,12 @@ class DesktopJoe(Cat):
         if now >= self.nudge_at:
             self.nudge_at = now + NUDGE_EVERY
             self.nudge()
-        busy = self.reminder or self.popup.is_open
+        busy = self.reminder or self.popup.is_open or self.visitor
         if self.line and now >= self.line_until:
             self.line = ""
         if not self.line and self.lines and not busy:
-            self.line, self.line_until = self.lines.pop(0), now + SPEAK_FOR
+            self.line, self.line_until = self.lines.pop(0), 0
+            self.line_until = now + max(SPEAK_FOR, len(self.line) / 14)
         if (self.reminder and id(self.reminder), self.line) != before:
             self.asked_at = time.monotonic()
             if self.reminder:
@@ -135,7 +161,109 @@ class DesktopJoe(Cat):
     def doze(self):
         if self.popup.is_open or self.line:
             return True  # not now, ask again in a minute
+        if not 5 <= datetime.datetime.now().hour < 23:
+            self.noise("yawn")
         return super().doze()
+
+    # --- looking after him ----------------------------------------------------
+    def noise(self, name):
+        if not self.music.playing:
+            self.sounds.play(name)
+
+    def feel(self, back=False):
+        """Is he offended, and is it time for the weekly report?"""
+        now = time.time()
+        if back or now - self.care.seen > 24 * 3600:
+            sulk = self.care.arrive(now) if back else self.care.lonely(now)
+            if sulk:
+                self.say(sulk)
+        self.sulky = self.care.sulking
+        monday = self.care.due(now)
+        if monday:
+            self.say(self.care.report(monday, self.pomo.days, not personality.spoken()))
+            self.care.reported = str(monday)
+            self.care.save()
+        return True
+
+    def petted(self):
+        self.noise("purr")
+        said = self.care.pet(time.time())
+        self.care.seen, self.sulky = time.time(), False
+        if said:
+            self.say(said)
+
+    def woken(self):
+        self.noise("grumble")
+
+    def feed(self):
+        ate, said = self.care.feed(time.time())
+        self.sulky = self.care.sulking
+        if ate:
+            if self.state == "sleep":
+                self.set_state("idle")
+            self.eat()
+        self.noise("munch" if ate else "hiss")
+        return said
+
+    def switch_sounds(self):
+        try:
+            said = sounds.switch()
+        except OSError:
+            return "I couldn't save that. Is the disk full?"
+        self.noise("grumble")
+        return said
+
+    def menu_items(self):
+        return [(f"Give him a fish ({self.care.fish})", lambda: self.say(self.feed())),
+                (f"Turn his sounds {'off' if sounds.allowed() else 'on'}", lambda: self.say(self.switch_sounds())),
+                ("Update Joe", self.update)] + super().menu_items()
+
+    # --- updating -------------------------------------------------------------
+    def look_for_news(self):
+        def done(waiting):
+            if waiting and not autosave.wanted():
+                self.say(f"{NAME}, there is a newer me. Right-click me and choose Update Joe.")
+        in_background(update.news, done)
+        return True
+
+    def update(self):
+        def done(result):
+            if result == "new":
+                self.again = True
+                self.destroy()
+            else:
+                self.say(result or "I couldn't update.")
+        in_background(update.update, done)
+        return "Looking for a newer me..."
+
+    # --- visits ---------------------------------------------------------------
+    def look_outside(self):
+        if self.friends.on:
+            def done(found):
+                if found and self.friends.on:
+                    self.guests += self.friends.receive(found, time.time())
+                    self.welcome()
+            in_background(self.friends.fetch, done)
+        return True
+
+    def welcome(self):
+        """One visitor at a time, and not while you are busy with a reminder."""
+        if self.guests and not self.visitor:
+            letter = self.guests.pop(0)
+
+            def left():
+                self.visitor = None
+                GLib.timeout_add(800, lambda: self.welcome() and False)
+            self.noise("knock")
+            self.visitor = Visitor(self, letter["from"], letter["text"], left)
+
+    def go_visit(self, visit):
+        name, text = visit
+
+        def done(sent):
+            self.say(f"I'm back. {name} has your message, or gets it within 12 hours." if sent
+                     else f"I couldn't get to {name}. Are you online?")
+        in_background(lambda: self.friends.send(name, text), done)
 
     # --- being asked things ---------------------------------------------------
     def ask(self, question):
@@ -143,6 +271,7 @@ class DesktopJoe(Cat):
         if not question:
             self.talk.cancel() if self.talk.chat else self.brain.cancel()
             return
+        self.care.seen = time.time()
         if WEB.match(question) or WRITE.match(question) or PAPERS.match(question):
             chat = {**self.talk.chats.new(), "temporary": True}
 
@@ -225,17 +354,28 @@ class DesktopJoe(Cat):
         return self.learned.reflect(self.brain, chat, done) or self.memory.refresh(self.brain) and False
 
     def answered(self):
+        self.care.count("asked", time.time())
         if not self.platform.is_active() and not self.popup.is_open:
             self.say(f"{NAME}, I have your answer in the big window.")
 
     def answer(self, words, finished):
         self.popup.show_answer(words, finished)
+        if finished:
+            self.care.count("asked", time.time())
         if finished and not self.popup.is_open:
             self.say(f"{NAME}, I have your answer. Click me!")
 
     def obey(self, line):
         """Do what was asked if it is a reminder, a note or about the pomodoro, and say so. None if it isn't."""
         now = datetime.datetime.now()
+        if personality.CRISIS.search(line):
+            return None  # that goes before everything else
+        try:
+            done = self.extras(line, now.timestamp())
+        except OSError:
+            done = "I couldn't save that. Is the disk full?"
+        if done:
+            return done
         wanted = reminder(line, now)
         if wanted:
             text, when = wanted
@@ -253,7 +393,7 @@ class DesktopJoe(Cat):
         if noted:
             return noted
         if line.startswith("/"):
-            return f"I don't know {line.split()[0]}. I know /music, /memory, /personality, /learned, /web_search, /wiki, /tavily, /write and /papers."
+            return f"I don't know {line.split()[0]}. I know /music, /memory, /personality, /learned, /web_search, /wiki, /tavily, /write, /papers, /exam, /week, /fish, /sounds, /friends, /visit and /update."
         listed = agenda(line, self.todo.open(), now)
         if listed:
             return listed
@@ -277,6 +417,31 @@ class DesktopJoe(Cat):
             return "Paused. Don't be long."
         return None
 
+    def extras(self, line, now):
+        """Exams, fish, the weekly report, sounds, visits and updates."""
+        big = self.platform and self.platform.get_visible() and not self.popup.is_open
+        said = self.exam.turn(line, self.platform.chat["files"] if big else [], now)
+        if said:
+            return said
+        command = line.strip().lower()
+        if command == "/fish":
+            return self.feed()
+        if command == "/week":
+            monday = datetime.date.today() - datetime.timedelta(days=datetime.date.today().weekday())
+            return self.care.report(monday, self.pomo.days, not personality.spoken())
+        if command == "/update":
+            return self.update()
+        if command.split()[:1] == ["/sounds"]:
+            return sounds.switch({"on": True, "off": False}.get(command.split()[1])) if command.split()[1:] else self.switch_sounds()
+        friends = self.friends.command(line)
+        if friends:
+            if friends[1]:
+                self.go_visit(friends[1])
+            elif command == "/friends":
+                self.look_outside()
+            return friends[0]
+        return None
+
     def about_joe(self, line):
         """/memory and /personality."""
         asked = MEMORY.match(line)
@@ -293,7 +458,7 @@ class DesktopJoe(Cat):
             return f"{DAYS[t.weekday()]} {t.day} {MONTHS[t.month - 1]} {t.year}, {t:%H:%M}"
 
         now, w = datetime.datetime.now(), self.weather
-        lines = [f"Now: {spell(now)}. {NAME} lives in {CITY}, Morocco."]
+        lines = [f"Now: {spell(now)}. {NAME} lives in {CITY}{', Morocco' if ME['country'] == 'MA' else ''}."]
         if w:
             lines.append(f"Weather there: {w['words']}, {w['now']}°C, today {w['low']} to {w['high']}°C.")
         todo = [i["text"] + (f" ({spell(datetime.datetime.fromtimestamp(i['at']))})" if i["at"] else "")
@@ -306,7 +471,10 @@ class DesktopJoe(Cat):
         return self.joe_x, self.joe_y, JOE_WIDTH + 2 * MARGIN, HEIGHT
 
     def clicked(self, target):
+        self.care.seen = time.time()
         if target == "joe":
+            if self.sulky:
+                self.noise("hiss")
             self.popup.toggle(self.joe_box(), self.workarea(self.joe_x, self.joe_y), self.pressed_at)
             self.update_panel()
         elif target == "bubble" and not self.reminder:
@@ -372,13 +540,20 @@ def main():
     GLib.set_prgname("joemascot")
     Gdk.set_program_class("Joemascot")  # the dock finds the icon with this
     Gtk.Window.set_default_icon_name("joemascot")
-    if already_there():
+    again = os.environ.pop("JOE_AGAIN", None)  # an update: the old Joe is still leaving
+    if again:
+        time.sleep(1.5)
+    elif already_there():
         return
     lock = only_one(os.path.join(state_dir(), "desktop.lock"))
     joe = DesktopJoe()
     listen(joe)
     run(joe)
-    del lock
+    lock.close()
+    if joe.again:
+        nothing = subprocess.DEVNULL
+        subprocess.Popen([sys.executable, *(["-X", "utf8"] if sys.flags.utf8_mode else []), os.path.abspath(__file__)], stdin=nothing,
+                         stdout=nothing, stderr=nothing, start_new_session=True, env={**os.environ, "JOE_AGAIN": "1"}, **QUIETLY)
 
 
 if __name__ == "__main__":

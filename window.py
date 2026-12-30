@@ -94,10 +94,14 @@ class Platform(Gtk.Window):
 
     def show_memory(self):
         """Instead of the conversation, until you open a chat or ask something."""
+        self.show_only(self.obey("/memory"))
+
+    def show_only(self, words):
+        """Something that isn't kept in the chat."""
         for child in self.page.get_children():
             child.destroy()
         self.live = None
-        self.bubble("assistant", self.obey("/memory"))
+        self.bubble("assistant", words)
         self.page.show_all()
 
     def show_chats(self):
@@ -344,6 +348,10 @@ class Platform(Gtk.Window):
         if done and command and "\n" not in done:  # "Playing: ..." doesn't belong in the conversation
             words.set_text("")
             self.show_status(done)
+            return
+        if done and line.lower().startswith("/friend"):  # your secret code must not end up in a saved chat
+            words.set_text("")
+            self.show_only(done)
             return
         if done:
             self.talk.add(self.chat, "user", line, skip=True)

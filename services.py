@@ -129,7 +129,7 @@ def parse(line, day, now):
 
 class Todo:
     def __init__(self, path):
-        self.path, self.items = path, []
+        self.path, self.items, self.on_done = path, [], lambda: None
         try:
             with open(path, encoding="utf-8") as f:
                 self.items = json.load(f)
@@ -158,6 +158,8 @@ class Todo:
     def toggle(self, item):
         item["done"] = not item["done"]
         self.save()
+        if item["done"]:
+            self.on_done()
 
     def remove(self, item):
         self.items = [other for other in self.items if other is not item]
@@ -194,7 +196,7 @@ class Pomodoro:
         self.path, self.focus, self.rest = path, FOCUS[0], REST[0]
         self.phase, self.left, self.end = "work", FOCUS[0] * 60, None  # end is set while running
         self.days = {}  # date: [rounds, minutes]
-        self.line, self.seen, self.saved = "", 0, 0
+        self.line, self.seen, self.saved, self.on_quit = "", 0, 0, lambda: None
         try:
             with open(path or os.devnull, encoding="utf-8") as f:
                 old = json.load(f)
@@ -266,6 +268,7 @@ class Pomodoro:
         if self.phase == "work" and self.started(now):
             minutes = (self.length() - self.remaining(now)) // 60
             self.speak(QUITS, f"{minutes} of {self.focus} minutes, {NAME}? ")
+            self.on_quit()
         else:
             self.line = ""
         self.phase, self.left, self.end = "work", self.focus * 60, None

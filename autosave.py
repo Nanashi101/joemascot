@@ -55,6 +55,14 @@ def tests_pass(folder):
         return False
 
 
+def wanted(folder=HERE):
+    """Is this a copy that its owner works on?"""
+    try:
+        return run("git", "config", "--default", "false", "--get", "joe.autosave", folder=folder) == "true"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def save(folder=HERE, now=None):
     """"sent", "nothing new", "later", "off", or a problem in words."""
     git = os.path.join(folder, ".git")

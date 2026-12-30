@@ -344,3 +344,32 @@ What do I have today?
 What do I have tomorrow?
 
 ماذا عندي غدا؟
+
+## Exam mode
+
+Add your notes to a chat with **+ File** and write `/exam`. Joe asks up to ten questions at a time. Each one is a sentence from
+your own text with an important word left out, and a hint with its first letter. Small spelling mistakes are fine. `?` means
+you don't know, and `stop` ends it.
+
+- **When a question comes back:** after a right answer in 1, 3, 7, 16, 35 and then 80 days. After a wrong one, tomorrow.
+- **The AI doesn't write the questions**, plain code does. So they can't contain something that isn't in your notes, but some
+  will be dull or odd. Notes with whole sentences work best. Lists, formulas and scanned pages don't.
+- `/exam` alone repeats what is waiting, `/exam biology` asks about one course, `/exam forget biology` deletes it.
+
+## Fish, petting and the weekly report
+
+- You get one fish for each finished pomodoro, and he keeps nine at most. Give him one with a right click, or with `/fish`.
+- Move the mouse back and forth over his head to pet him.
+- After three days without you he sulks and looks away. A fish or some petting fixes it.
+- On Sunday at 18:00, or the next time he runs, he tells you how your week went. `/week` shows it at any time. The numbers are in
+  `~/.local/share/joemascot/care.json`, only on this computer.
+- `/sounds off` makes him silent. He is always silent while he plays music.
+
+## Visits
+
+1. Both of you write `/friends` to get your code.
+2. Send each other the codes, for example in a private message.
+3. Write `/friend Sam joe-...` with their code.
+4. Write `/visit Sam Bring snacks!` and Joe hops over to their screen.
+
+If your friend is offline, the message waits for up to 12 hours. `/friends off` stops all visits. README.md explains who can see what.

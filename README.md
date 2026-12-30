@@ -7,7 +7,7 @@ list and your pomodoros, and answers questions with an AI that runs on your own 
 
 He is fan art of **Nyanko-sensei** from *Natsume's Book of Friends* by Yuki Midorikawa. See [Credits](#credits).
 
-<img src="docs/talking.png" width="460" alt="Joe on the desktop, saying: Sam, it's sunny in Rabat. Go outside, one of us should.">
+<img src="docs/joe.gif" width="500" alt="Joe says you earned him a fish, eats it, is petted, gets a visit from a friend's Joe, and falls asleep">
 
 | The chat | His widget |
 |---|---|
@@ -30,6 +30,10 @@ There are two of him:
 | **Calendar and to-do** | Reminders in plain words, such as "remind me to call mom at 6pm" |
 | **Pomodoro** | 25 to 60 minutes, and an insult if you quit |
 | **Weather** | From Open-Meteo |
+| **Exam mode** | Quizzes you on your own notes, and asks again just before you would forget |
+| **Fish and petting** | A finished pomodoro earns him a fish. Stroke his head and he purrs. Ignore him for three days and he sulks |
+| **Visits** | Your Joe hops over to a friend's screen with a message |
+| **Weekly report** | On Sunday evening, in his own tone |
 | **Languages** | Answers in the language you write in. Spelling mistakes get a red line |
 
 He looks up while he thinks, hums while he writes, and falls asleep when nothing happens.
@@ -44,13 +48,19 @@ He looks up while he thinks, hums while he writes, and falls asleep when nothing
 | `/music`, `/music-play`, `/music-pause`, `/music-forward`, `/music-previous`, `/music-stop` | Music |
 | `/memory`, `/learned` | What he knows about you |
 | `/personality on` or `off` | His sarcasm |
+| `/exam` | Questions from the file in this chat. `/exam list` shows your courses |
+| `/fish`, `/week` | Feed him, or see your week so far |
+| `/friends`, `/friend`, `/visit` | Your code, adding a friend, and sending Joe over |
+| `/sounds on` or `off`, `/update` | His noises, and getting the newest version |
+
+A right click on Joe has the fish, the sounds and the update too.
 
 `python3 terminal.py` is the same Joe in a terminal. [AI.md](AI.md) explains the AI in detail: what it is good at, and what not.
 
 ## Install
 
 Each installer asks for your name, your city, and whether Joe may be rude. It then downloads an AI that fits your computer.
-Run the same line again to update Joe. Your chats and settings stay.
+To update Joe later, right-click him and choose **Update Joe**, or run the same line again. Your chats and settings stay.
 
 ### Windows 10 or 11
 
@@ -152,6 +162,8 @@ two windows, each only as big as what you see.
 | `personality.py`, `language.py`, `spelling.py` | His character, your language, red lines |
 | `memory.py`, `reflect.py` | What he knows and learns about you |
 | `library.py`, `web.py`, `papers.py` | Books, web search, research papers |
+| `exam.py`, `care.py`, `sounds.py` | Exam mode, fish and the weekly report, his noises |
+| `visit.py`, `visitor.py`, `update.py` | Visits to friends, the visiting Joe, the update button |
 | `music.py`, `services.py` | Music, weather, to-do list, pomodoro |
 | `joe.py`, `hook.py`, `focus.py` | Terminal Joe, and knowing which tab you are in |
 | `system.py`, `brain.py` | What differs between Linux, Windows and macOS, and the choice of AI |
@@ -162,8 +174,13 @@ two windows, each only as big as what you see.
 ## Your data
 
 Nothing personal is stored in this folder. It is in `~/.local/share/joemascot` (chats, notes, memory, to-do list) and
-`~/.config/joemascot` (your name and city, settings, search key). Joe goes online for the weather, for searches you ask for, and to send your
-chats to your own private repository if you set that up. He refuses to send them if that repository is public.
+`~/.config/joemascot` (your name and city, settings, search key). Joe goes online for the weather, for searches you ask for, once a day to
+ask GitHub if there is a newer Joe, and to send your chats to your own private repository if you set that up. He refuses to send them if that repository is public.
+
+**Visits** are off until you write `/friends`. The message waits in a mailbox at [ntfy.sh](https://ntfy.sh), a free public service,
+for up to 12 hours. It is encrypted with your friend's code, so ntfy.sh can't read it, but it does see your internet address and
+the time. Anyone who has your code can send you a message and read the ones waiting for you, so give it only to friends.
+`/friends new` makes a new one.
 
 ## Changing Joe
 

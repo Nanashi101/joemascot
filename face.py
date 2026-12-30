@@ -12,6 +12,7 @@ class Portrait:
     """Joe without a window of his own, drawn by the same code as the real one."""
     draw_joe, draw_eye = Cat.draw_joe, Cat.draw_eye
     hop_began = -9.0
+    patch, sulky = Cat.patch, False
 
     def __init__(self):
         self.state = "working"
@@ -29,6 +30,9 @@ class Portrait:
 
     def scare(self):
         return None
+
+    def happy(self):
+        return False
 
     def breath(self, seconds=3.6):
         return 0

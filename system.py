@@ -16,6 +16,8 @@ FONT = "Consolas" if WINDOWS else "Menlo" if MAC else "monospace"
 QUIETLY = {"creationflags": 0x08000000} if WINDOWS else {}
 if WINDOWS:  # the programs that came with Joe's Python, such as the one that reads PDF files
     os.environ["PATH"] = os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")
+    # Last, because some of these have the same names as Windows' own programs.
+    os.environ["PATH"] += os.pathsep + os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(sys.executable))), "usr", "bin")  # git
 
 
 def state_dir():

@@ -661,6 +661,171 @@ class Weather(unittest.TestCase):
             self.assertEqual(describe_weather(code, day), (kind, words))
 
 
+NOTES = """Cell biology
+
+The mitochondrion is the organelle that produces most of the energy of a cell. Mitochondrion membranes are folded.
+Photosynthesis is the process by which plants turn light into chemical energy. Photosynthesis happens in the chloroplast.
+A chloroplast contains chlorophyll, which gives leaves their green colour. It is found only in plants and algae.
+Osmosis is the movement of water through a membrane from a weak to a strong solution.
+"""
+
+
+class Together(unittest.TestCase):
+    """Fish, exams, visits, noises and updates."""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder, self.now = folder.name, NOW.timestamp()
+
+    def at(self, name):
+        return os.path.join(self.folder, name)
+
+    def test_fish_and_sulking(self):
+        from care import NO_FISH, Care
+        care = Care(self.at("care.json"))
+        self.assertEqual(care.arrive(self.now), "")
+        self.assertTrue(care.feed(self.now)[0])  # everybody starts with one
+        self.assertEqual(care.feed(self.now), (False, NO_FISH))
+        care.earn()
+        self.assertEqual(care.arrive(self.now + 2 * 86400), "")
+        self.assertTrue(care.arrive(self.now + 6 * 86400))
+        care = Care(self.at("care.json"))
+        self.assertTrue(care.sulking and care.fish == 1)
+        self.assertTrue(care.pet(self.now + 6 * 86400))  # forgiven, once
+        self.assertEqual((care.sulking, care.pet(self.now + 6 * 86400)), (False, ""))
+        for _ in range(20):
+            care.earn()
+        self.assertEqual(care.fish, 9)
+        with open(self.at("care.json"), "w") as f:
+            f.write("[]")
+        self.assertEqual(Care(self.at("care.json")).fish, 1)
+
+    def test_weekly_report(self):
+        from care import Care
+        care = Care(self.at("care.json"))
+        self.assertIsNone(care.due(self.now))  # nothing happened yet
+        care.count("quit", self.now), care.count("done", self.now)
+        self.assertIsNone(care.due(self.now))  # Wednesday
+        sunday = datetime.datetime(2027, 1, 3, 18, 5).timestamp()
+        self.assertIsNone(care.due(sunday - 3600))
+        monday = care.due(sunday)
+        self.assertEqual(monday, datetime.date(2026, 12, 28))
+        self.assertEqual(care.due(sunday + 86400), monday)  # the laptop was off on Sunday
+        said = care.report(monday, {"2026-12-30": [2, 50], "2027-01-04": [9, 900]})
+        self.assertIn("2 pomodoros, 0 h 50 of focus, 1 abandoned", said)
+        self.assertIn("1 thing crossed off", said)
+        self.assertIn("Best day: Wednesday, 50 minutes", said)
+        self.assertNotIn("abandoned", care.report(monday - datetime.timedelta(days=7), {}))
+        care.reported = str(monday)
+        self.assertIsNone(care.due(sunday + 86400))
+
+    def test_exam(self):
+        import exam
+        made = exam.make(NOTES)
+        self.assertEqual({a.lower() for _, a, _ in made}, {"mitochondrion", "photosynthesis", "chloroplast", "osmosis"} & {a.lower() for _, a, _ in made})
+        self.assertGreaterEqual(len(made), 4)
+        for gap, answer, sentence in made:
+            self.assertIn("_____", gap)
+            self.assertNotIn(answer.lower(), gap.lower())
+            self.assertIn(sentence, " ".join(NOTES.split()))  # nothing invented
+            self.assertFalse(sentence.startswith("It "))
+        for given, good in (("osmosis", True), (" Osmosis. ", True), ("osmossis", True), ("it's osmosis", True), ("not osmosis", False),
+                            ("diffusion", False), ("", False), ("photosynthesis", False)):
+            self.assertEqual(exam.right(given, "Osmosis"), good, given)
+        self.assertTrue(exam.right("économie", "Economie") and exam.right("التناضح", "التناضح"))
+
+        quiz, files = exam.Exam(self.at("exam.json")), [{"name": "bio.pdf", "text": NOTES}]
+        self.assertIsNone(quiz.turn("hello", files, self.now))
+        said = quiz.turn("/exam", files, self.now)
+        self.assertIn(f"I made {len(made)} questions from bio", said)
+        first = quiz.now
+        self.assertTrue(quiz.turn(first["a"].upper(), [], self.now + 5).startswith("Right"))
+        second = quiz.now
+        said = quiz.turn("?", [], self.now + 9)
+        self.assertTrue(said.startswith("No.") and second["s"] in said)
+        self.assertIsNone(quiz.turn("/music", [], self.now + 10))
+        self.assertIn("1 of 2 right", quiz.turn("stop", [], self.now + 11))
+        self.assertIsNone(quiz.turn("hello", [], self.now + 12))
+        quiz = exam.Exam(self.at("exam.json"))
+        tomorrow, later = TODAY + datetime.timedelta(days=1), TODAY + datetime.timedelta(days=3)
+        self.assertEqual((quiz.due(TODAY), quiz.due(tomorrow)), (0, 2))
+        quiz.turn("/exam BIO", [], self.now + 86400)
+        self.assertEqual(quiz.now["s"] in (first["s"], second["s"]), True)  # the old ones come first
+        self.assertFalse(quiz.active(self.now + 86400 + 3600))  # forgotten halfway
+        self.assertEqual(quiz.learn("bio.pdf", NOTES), ("bio", len(made)))
+        self.assertEqual(quiz.due(later), 2)  # learning a file again keeps your progress
+        self.assertIn("bio:", quiz.turn("/exam list", [], self.now))
+        self.assertIn("don't have", quiz.turn("/exam history", [], self.now))
+        self.assertIn("nothing to ask", quiz.turn("/exam", [{"name": "x.txt", "text": "short"}], self.now))
+        self.assertEqual(quiz.turn("/exam forget bio", [], self.now), "Forgotten: bio")
+
+    def test_visits(self):
+        import visit
+        mine, theirs = visit.Friends(self.at("a.json")), visit.Friends(self.at("b.json"))
+        self.assertFalse(mine.on)
+        self.assertIsNone(mine.command("hello"))
+        for friends in (mine, theirs):
+            self.assertIn(friends.code or "Your code", friends.command("/friends")[0])
+        if os.name == "posix":
+            self.assertEqual(os.stat(self.at("a.json")).st_mode & 0o777, 0o600)
+        self.assertIn("lives now", mine.command(f"/friend Ada {theirs.code}")[0])
+        self.assertIsNone(mine.command("/friend Ada joe-wrong")[1])
+        self.assertIsNone(mine.command("/visit Bob hi")[1])
+        self.assertIsNone(mine.command("/visit Ada")[1])
+        self.assertEqual(mine.command("/visit ada Bring   snacks!")[1], ("Ada", "Bring snacks!"))
+        letter = {"from": "Sam", "text": "Bring snacks! \u202e\n<b>", "id": "1", "at": self.now}
+        packed = visit.lock(theirs.code, letter)
+        self.assertEqual(len(packed), len(visit.lock(theirs.code, {**letter, "text": "x"})))  # the length tells nothing
+        self.assertNotIn(b"snacks", __import__("base64").b64decode(packed))
+        self.assertEqual(theirs.receive([("n1", packed)], self.now)[0]["text"], "Bring snacks! <b>")
+        self.assertEqual(theirs.receive([("n2", packed)], self.now), [])  # the same letter twice
+        self.assertEqual(mine.receive([("n1", packed)], self.now), [])  # not for me
+        old = visit.lock(theirs.code, {**letter, "id": "2", "at": self.now - 86400})
+        changed = packed[:60] + ("A" if packed[60] != "A" else "B") + packed[61:]
+        many = [(f"m{i}", visit.lock(theirs.code, {**letter, "id": f"x{i}"})) for i in range(9)]
+        self.assertEqual(theirs.receive([("n3", old), ("n4", changed), ("n5", "%%%"), ("n6", "")], self.now), [])
+        self.assertEqual(len(theirs.receive(many, self.now)), 3)
+        self.assertEqual(visit.Friends(self.at("b.json")).since, "m8")
+        theirs.command("/friends off")
+        self.assertFalse(visit.Friends(self.at("b.json")).on)
+
+    def test_noises(self):
+        import sounds
+        for name, length in sounds.LENGTHS.items():
+            made = sounds.make(name)
+            self.assertEqual(len(made), int(sounds.RATE * length))
+            loud = max(map(abs, made))
+            self.assertTrue(2500 < loud <= 32767 * sounds.LOUD + 1, f"{name} {loud}")
+            self.assertLess(max(abs(made[0]), abs(made[-1])), 900, name)  # no click
+
+    def test_update(self):
+        import subprocess
+        import update
+        there, here = self.at("there"), self.at("here")
+
+        def git(folder, *command): subprocess.run(["git", "-C", folder, *command], check=True, capture_output=True)
+
+        def write(folder, text):
+            with open(os.path.join(folder, "a.py"), "w") as f:
+                f.write(text)
+
+        def commit(text):
+            write(there, text)
+            git(there, "add", "-A"), git(there, "-c", "user.name=t", "-c", "user.email=t", "commit", "-qm", text)
+        self.assertEqual(update.news(self.folder), 0)
+        subprocess.run(["git", "init", "-q", "-b", "main", there], check=True)
+        commit("1")
+        subprocess.run(["git", "clone", "-q", there, here], check=True, capture_output=True)
+        self.assertIn("newest", update.update(here))
+        commit("2")
+        self.assertEqual((update.news(here), update.update(here), update.news(here)), (1, "new", 0))
+        commit("3")
+        write(here, "my own change")
+        self.assertIn("couldn't update", update.update(here))
+        with open(os.path.join(here, "a.py")) as f:
+            self.assertEqual(f.read(), "my own change")  # never thrown away
+
+
 @unittest.skipUnless(sys.platform == "linux", "terminal Joe is for Linux")
 class ClaudeJoe(unittest.TestCase):
     def test_calls_you_by_name(self):
