@@ -424,6 +424,24 @@ class Longer(unittest.TestCase):
                          ["(Walker, 2017)", "Smith (2019)", "Diaz et al.", "73%"])
         self.assertEqual(tidy("### Title\n*   **one**"), "Title\n- one")
 
+    def test_dark_when_the_sun_is_down(self):
+        import datetime
+        from unittest import mock
+        import look, me
+
+        def down(latitude, longitude, *when):
+            return look.sun_is_down(latitude, longitude, datetime.datetime(*when, tzinfo=datetime.timezone.utc))
+        for place, before, after in (((34.02, -6.84), (2026, 12, 31, 17, 20), (2026, 12, 31, 17, 50)),  # sunset in Rabat at 17:33
+                                     ((51.5, -0.13), (2026, 6, 21, 20, 5), (2026, 6, 21, 20, 40)),  # London at 20:21
+                                     ((-33.87, 151.2), (2026, 1, 1, 8, 55), (2026, 1, 1, 9, 25))):  # Sydney at 9:09
+            self.assertEqual((down(*place, *before), down(*place, *after)), (False, True), place)
+        self.assertFalse(down(69.65, 18.96, 2026, 6, 21, 23, 0))  # the midnight sun in Tromso
+        self.assertTrue(down(69.65, 18.96, 2026, 12, 21, 11, 0))
+        with mock.patch.object(me, "FILE", os.path.join(self.folder, "none", "me.json")):
+            self.assertEqual((look.chosen(), look.is_dark()), ("light", False))
+            seen = [look.switch() and look.chosen() for _ in range(3)]
+            self.assertEqual(sorted(seen), ["auto", "dark", "light"])
+
     def test_search_engines(self):
         from unittest import mock
         import chat, web

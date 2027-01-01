@@ -2,6 +2,7 @@
 
 import os
 
+import look
 import personality
 import web
 from cat import Gdk, GLib, Gtk, Pango
@@ -43,11 +44,25 @@ def dress(window):
     """The look of the big windows, for the whole screen."""
     if not dress.done:
         dress.done = Gtk.CssProvider()
-        dress.done.load_from_data(CSS)
+        dress.done.load_from_data(CSS + look.CSS)
         Gtk.StyleContext.add_provider_for_screen(window.get_screen(), dress.done, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 
 
 dress.done = None
+
+
+def light_up(box):
+    """Dark or light, as you chose. Call it with the box that fills the window."""
+    style = box.get_style_context()
+    (style.add_class if look.is_dark() else style.remove_class)("dark")
+    return True  # again at the next minute
+
+
+def follow_the_sun(window, box):
+    light_up(box)
+    timer = GLib.timeout_add_seconds(60, light_up, box)
+    window.connect("destroy", lambda *_: GLib.source_remove(timer))
+    window.connect("show", lambda *_: light_up(box))
 
 
 def right_to_left(words):
@@ -67,6 +82,8 @@ class Platform(Gtk.Window):
         both.pack_start(self.build_side(), False, False, 0)
         both.pack_start(self.build_talk(), True, True, 0)
         both.show_all()
+        self.both = both
+        follow_the_sun(self, both)
 
     def open_up(self, when=0):
         self.engine.set_label(web.engine().capitalize())  # the terminal may have changed it
@@ -95,8 +112,19 @@ class Platform(Gtk.Window):
         side.pack_end(self.sarcasm, False, False, 0)
         side.pack_end(button("What Joe knows", self.show_memory, "wide", hint="Everything Joe remembers about you"), False, False, 0)
         side.pack_end(button("People", lambda: self.on_people(), "wide", hint="Global chat, and private chats with other people"), False, False, 0)
+        self.look = button("", self.switch_look, "wide", hint="Light, dark, or dark when the sun is down")
+        side.pack_end(self.look, False, False, 0)
+        self.look.set_label(f"Look: {look.chosen()}")
         self.show_sarcasm()
         return side
+
+    def switch_look(self):
+        try:
+            self.show_status(look.switch())
+        except OSError:
+            self.show_status("I couldn't save that. Is the disk full?")
+        self.look.set_label(f"Look: {look.chosen()}")
+        light_up(self.both)
 
     def show_sarcasm(self):
         self.sarcasm.set_label(f"Sarcasm: {'on' if personality.spoken() else 'off'}")

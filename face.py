@@ -2,7 +2,7 @@
 import math
 import time
 
-from cat import FLOOR, INK, JOE_WIDTH, SCAN, STATES, Cat, GLib, Gtk, Tween
+from cat import FLOOR, JOE_WIDTH, SCAN, STATES, Cat, GLib, Gtk, Tween
 
 FRAME = 60  # milliseconds between pictures; the AI needs the processor more than he does
 MOODS = ("still", "typing", "thinking", "humming", "asleep", "glad")
@@ -132,13 +132,18 @@ class Face(Gtk.DrawingArea):
             self.draw_tune(cr, t)
         return True
 
+    def ink(self):
+        """The colour of the words around him, so that his thoughts show in the dark too."""
+        color = self.get_style_context().get_color(self.get_state_flags())
+        return color.red, color.green, color.blue
+
     def draw_thought(self, cr, t):
         """Three bubbles that grow away from his head, one after the other."""
         for i, (x, y, r) in enumerate(((66, -30, 3), (76, -39, 4.5), (90, -50, 6.5))):
             strength = 0.25 + 0.75 * max(0, math.sin(2 * math.pi * (t / 1.6 - i / 6)))
             cr.new_sub_path()
             cr.arc(x, y, r, 0, 2 * math.pi)
-            cr.set_source_rgba(*INK, strength)
+            cr.set_source_rgba(*self.ink(), strength)
             cr.fill()
 
     def draw_tune(self, cr, t):
@@ -146,7 +151,7 @@ class Face(Gtk.DrawingArea):
         for i in range(2):
             way = (t / 2.2 + i / 2) % 1
             x, y = 66 + 20 * way + 3 * math.sin(6 * way), -14 - 34 * way
-            cr.set_source_rgba(*INK, math.sin(math.pi * way))
+            cr.set_source_rgba(*self.ink(), math.sin(math.pi * way))
             cr.save()
             cr.translate(x, y)
             cr.rotate(-0.35)

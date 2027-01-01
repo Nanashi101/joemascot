@@ -8,7 +8,7 @@ from face import Face
 from keyboard import Keyboard
 from people import GLOBAL, LONGEST, NAME_LENGTH, random_name, tag
 from widget import button, styled, text
-from window import dress, right_to_left
+from window import dress, follow_the_sun, right_to_left
 
 NOTICE = ("Global is public. Everyone can read what you write there, and it can't be taken back for sure. Strangers will see "
           "this name and avatar, and when you are here, so don't use your full name. Private chats are encrypted. The relays "
@@ -33,6 +33,7 @@ class Meeting(Gtk.Window):
         self.stack.add_named(self.build_talk(), "talk")
         self.stack.add_named(self.build_profile(), "profile")
         both.show_all()
+        follow_the_sun(self, both)
         GLib.timeout_add_seconds(2, self.live)
 
     def open_up(self, when=0, at=None):

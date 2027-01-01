@@ -341,6 +341,14 @@ browser tabs.
 
 Restart Joe after a change.
 
+## Dark mode
+
+The **Look** button, at the left in the big window, changes the colours of the chats:
+
+- **light** and **dark** stay like that.
+- **auto** is dark while the sun is down where you live, and light during the day. Joe works that out from the place you gave him for the weather,
+  without internet.
+
 ## Arabic keyboard
 
 The **ع** button beside the chat box, in the big window and in the People window, opens a keyboard on the screen. **Ctrl+K** does the same.
