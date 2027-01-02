@@ -2,6 +2,8 @@
 
 import os
 
+import brain
+import listening
 import look
 import personality
 import web
@@ -35,6 +37,7 @@ CSS = b"""
 .joe .quote { border-left: 3px solid #EE9A3A; padding: 2px 8px; }
 .joe button.link label { color: #2458A6; }
 .joe button:checked { background: #EE9A3A; }
+.joe .foot button.recording { background: #D5433B; color: #FFFFFF; }
 .joe .top { border-bottom: 1px solid #17181A; padding: 8px 12px; }
 .joe .top button { padding: 2px 8px; border-color: #17181A; }
 """
@@ -65,6 +68,12 @@ def follow_the_sun(window, box):
     window.connect("show", lambda *_: light_up(box))
 
 
+def before_space(where):
+    """Is there a space or a new line just before this place in the text?"""
+    where = where.copy()
+    return where.backward_char() and where.get_char().isspace()
+
+
 def right_to_left(words):
     return Pango.find_base_dir(words, -1) == Pango.Direction.RTL
 
@@ -72,10 +81,12 @@ def right_to_left(words):
 class Platform(Gtk.Window):
     def __init__(self, talk, obey):
         super().__init__(title="Joe")
+        self.listening, self.getting_ears = None, None  # None, "asked" or "busy"
         self.talk, self.obey, self.chat, self.live, self.sure = talk, obey, talk.chats.new(), None, None
         self.set_default_size(920, 660)
         dress(self)
-        self.connect("delete-event", lambda *_: (self.hide(), self.on_leave(self.chat), self.on_close()) and True)
+        self.connect("delete-event", lambda *_: (self.stop_listening(), self.hide(), self.on_leave(self.chat), self.on_close()) and True)
+        self.connect("destroy", lambda *_: self.stop_listening())
         self.connect("key-press-event", self.on_key)
         both = styled(Gtk.Box(), "joe", "big")
         self.add(both)
@@ -234,8 +245,12 @@ class Platform(Gtk.Window):
         self.writing.connect("toggled", lambda b: b.get_active() and self.web.set_active(False))
         row.add(button("Library", self.open_library, hint="Open the folder with your books, articles and guidelines"))
         row.add(self.keyboard.switch())
-        self.status = text("", "muted", expand=True)
-        row.pack_start(self.status, True, True, 0)
+        self.microphone = icon_button("audio-input-microphone-symbolic", self.listen, "Speak, and Joe writes it down. Nothing leaves this computer")
+        self.microphone.set_no_show_all(not listening.recorder())  # only where Joe can use it
+        row.add(self.microphone)
+        self.status = text("", "muted", expand=True)  # on its own line, and only when there is something to say
+        self.status.set_no_show_all(True)
+        foot.add(self.status)
         self.send_button = button("Send", self.send, "main", hint="Enter sends, Shift+Enter makes a new line")
         row.pack_end(self.send_button, False, False, 0)
         foot.add(row)
@@ -304,6 +319,62 @@ class Platform(Gtk.Window):
         self.engine.set_label(web.engine().capitalize())
         self.show_status(said)
 
+    # --- your voice -----------------------------------------------------------
+    def listen(self):
+        """Click to speak, and click again when you are done. What you said comes in the box, so that you can correct it first."""
+        ai = self.talk.brain
+        if self.listening:
+            self.listening.finish()
+            self.microphone.set_sensitive(False)
+            self.show_status("Writing it down...")
+        elif not brain.can_hear(ai.folder):
+            self.get_ears(ai.folder)
+        elif not listening.place(ai):
+            self.show_status("I'm still answering. Speak to me in a moment." if ai.busy else
+                             "There isn't enough free memory for me to listen. Close a few browser tabs and try again.")
+        else:
+            try:
+                self.listening = listening.Listening(self.said, ai.folder)
+            except OSError:
+                self.show_status("I can't use the microphone.")
+                return
+            styled(self.microphone, "recording")
+            self.show_status("I'm listening. Click the microphone again when you are done.")
+
+    def stop_listening(self):
+        """The microphone is never on while you can't see it."""
+        if self.listening:
+            self.listening.stop()
+            self.said("", True, "")
+            self.show_status()
+
+    def said(self, words, finished, problem):
+        if words:
+            box = self.entry.get_buffer()
+            box.delete_selection(True, True)
+            here = box.get_iter_at_mark(box.get_insert())
+            box.insert_at_cursor(("" if here.is_start() or before_space(here) else " ") + words)
+        if finished:
+            self.listening = None
+            self.microphone.set_sensitive(True)
+            self.microphone.get_style_context().remove_class("recording")
+            self.show_status(problem or "Is this right? You can correct it before you send it.")
+            self.entry.grab_focus()
+
+    def get_ears(self, folder):
+        if not self.getting_ears:
+            self.getting_ears = "asked"
+            self.show_status("To listen, I need another 1 GB from Hugging Face. Click the microphone again to get it.")
+        elif self.getting_ears == "asked":
+            self.getting_ears = "busy"
+            self.show_status("Getting what I need to listen...")
+            tell = lambda words: GLib.idle_add(lambda: self.show_status(f"Getting what I need to listen: {words.strip()}") and False)
+
+            def done(ready):
+                self.getting_ears = None
+                self.show_status("I can listen now. Click the microphone and speak." if ready else "I couldn't get it. Are you online, and is there room on the disk?")
+            in_background(lambda: brain.get_ears(folder, tell) or True, done)
+
     def open_library(self):
         folder = self.talk.library.folder
         os.makedirs(folder, exist_ok=True)
@@ -315,6 +386,7 @@ class Platform(Gtk.Window):
     def show_status(self, words=""):
         self.send_button.set_label("Stop" if self.answering() else "Send")
         self.status.set_text(words)
+        self.status.set_visible(bool(words))
         self.status.set_tooltip_text(words)
 
     # --- files ----------------------------------------------------------------

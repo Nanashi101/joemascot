@@ -48,6 +48,7 @@ There are two of him:
 | **Weekly report** | On Sunday evening, in his own tone |
 | **Dark mode** | The **Look** button: light, dark, or dark by itself when the sun is down where you live |
 | **Arabic keyboard** | The **ع** button beside the chat box, or Ctrl+K. Click the letters, or type them with your own keys |
+| **Voice** | Click the microphone in the big window and speak: Joe writes it in the box, and you correct it before you send it. On this computer only, and for now on Linux |
 | **Languages** | Answers in the language you write in. Spelling mistakes get a red line |
 
 He looks up while he thinks, hums while he writes, and falls asleep when nothing happens.
@@ -138,6 +139,7 @@ python3 check.py                                      # Linux
 - Another name, city or manners: `python3 welcome.py`
 - Tavily search: put your key in `~/.config/joemascot/search-key`
 - A private copy of your chats on GitHub: `python3 history.py setup` (needs `git` and the `gh` program, logged in)
+- Linux: to speak to Joe, `python3 brain.py ears` (1 GB more). He makes mistakes, mostly with names, so read it before you send it
 - Linux: French and Arabic spelling with `sudo apt install hunspell-fr hunspell-ar`, terminal Joe with `python3 hook.py install`,
   and eyes that follow the mouse everywhere with the small GNOME extension in `gnome/`
 
@@ -185,6 +187,7 @@ two windows, each only as big as what you see.
 | `visit.py`, `visitor.py`, `update.py` | Visits to friends, the visiting Joe, the update button |
 | `music.py`, `services.py` | Music, weather, to-do list, pomodoro |
 | `joe.py`, `hook.py`, `focus.py` | Terminal Joe, and knowing which tab you are in |
+| `listening.py` | The microphone, and writing down what you say |
 | `system.py`, `brain.py` | What differs between Linux, Windows and macOS, and the choice of AI |
 | `welcome.py`, `me.py`, `launcher.py`, `check.py` | The first questions, your name and city, the app icon, the self-check |
 | `terminal.py` | Joe in a terminal |
@@ -224,7 +227,7 @@ branch `stable` there, and that is what **Update Joe** and the install lines use
 ## Tests
 
 ```
-python3 -m unittest test_desktop test_people test_hook
+python3 -m unittest test_desktop test_people test_hook test_listening
 ```
 
 GitHub also installs and starts Joe on Windows, macOS and Ubuntu whenever the code changes.

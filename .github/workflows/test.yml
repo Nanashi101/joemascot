@@ -80,7 +80,7 @@ jobs:
           JOE_HOME="$PWD" xvfb-run -a bash install.sh
       - name: Tests
         if: always()
-        run: xvfb-run -a dbus-run-session /usr/bin/python3 -W ignore -m unittest test_desktop test_people test_hook
+        run: xvfb-run -a dbus-run-session /usr/bin/python3 -W ignore -m unittest test_desktop test_people test_hook test_listening
       - name: Check his windows and the AI
         if: always()
         run: mkdir -p shots; xvfb-run -a dbus-run-session /usr/bin/python3 check.py shots

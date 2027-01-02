@@ -3,6 +3,7 @@
 
   python3 brain.py            choose for me
   python3 brain.py small      or medium, or large
+  python3 brain.py ears       also get what he needs to write down what you say (1 GB)
 
 It measures how fast he writes. If that is too slow, it takes a smaller model.
 """
@@ -34,6 +35,8 @@ MODELS = {  # size: name, version, checksum, MB
     "large": ("4B", "e87f176479d0855a907a41277aca2f8ee7a09523", "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4", 2741),
 }
 SIZES = list(MODELS)
+EARS = [("listen.gguf", "Qwen3-ASR-0.6B-Q8_0.gguf", "05c9e10cecb37f6fc0cac0e786195dba82f12c15021f0b8a09473dbf3b6f090d", 804749536),
+        ("listen-sound.gguf", "mmproj-Qwen3-ASR-0.6B-Q8_0.gguf", "3b5e371a03e7d14bc1b5a66f38ff3c5eec3a99b3f96deb72b3814da9adafb16d", 214392544)]
 TOO_SLOW = 6  # words, more or less, that he should write each second
 
 
@@ -122,6 +125,20 @@ def get_model(place, size, tell=print):
     download(f"https://huggingface.co/unsloth/Qwen3.5-{name}-GGUF/resolve/{version}/Qwen3.5-{name}-Q4_K_M.gguf", path, checksum, tell)
 
 
+def can_hear(place):
+    return all(os.path.exists(path) and os.path.getsize(path) == size for path, size in ((os.path.join(place, file), size) for file, _, _, size in EARS))
+
+
+def get_ears(place, tell=print):
+    """The model that writes down what you say."""
+    if shutil.disk_usage(place).free < 1600 * 1000000:
+        raise OSError("There isn't enough room on the disk. I need 1600 MB.")
+    for file, name, checksum, size in EARS:
+        path = os.path.join(place, file)
+        if not os.path.exists(path) or os.path.getsize(path) != size:
+            download(f"https://huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF/resolve/main/{name}", path, checksum, tell)
+
+
 def speed():
     """Words (tokens) per second, or 0 if he couldn't answer. Uses the same way of asking as Joe."""
     import http.client
@@ -178,6 +195,12 @@ def install(size=None, tell=print):
 
 if __name__ == "__main__":
     wanted = sys.argv[1] if len(sys.argv) > 1 else None
+    if wanted == "ears":
+        try:
+            get_ears(folder())
+        except OSError as problem:
+            sys.exit(f"{problem}\nTry again with: python3 brain.py ears")
+        sys.exit(print("Joe can listen now. Click the microphone in his big window."))
     if wanted not in (None, *SIZES):
         sys.exit(__doc__)
     try:

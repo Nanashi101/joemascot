@@ -208,6 +208,7 @@ class Assistant:
     def __init__(self, folder, socket_name="ai.sock", borrow=None):
         """borrow: the socket of another Joe whose engine may be used, to save memory."""
         self.borrow = borrow and os.path.join(state_dir(), borrow)
+        self.folder = folder
         self.engine, self.model = os.path.join(folder, "engine", "llama-server" + ".exe" * WINDOWS), os.path.join(folder, "model.gguf")
         self.socket = os.path.join(state_dir(), socket_name)
         self.process, self.unload_timer = None, 0
