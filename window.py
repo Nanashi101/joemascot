@@ -6,6 +6,7 @@ import brain
 import listening
 import look
 import personality
+import speaking
 import web
 from cat import Gdk, GLib, Gtk, Pango
 from system import LINUX, show
@@ -81,12 +82,14 @@ def right_to_left(words):
 class Platform(Gtk.Window):
     def __init__(self, talk, obey):
         super().__init__(title="Joe")
+        self.speech, self.spoken = None, None  # the voice that is talking, and the message it reads
+        self.getting_voices = None  # None, "asked" or "busy"
         self.listening, self.getting_ears = None, None  # None, "asked" or "busy"
         self.talk, self.obey, self.chat, self.live, self.sure = talk, obey, talk.chats.new(), None, None
         self.set_default_size(920, 660)
         dress(self)
-        self.connect("delete-event", lambda *_: (self.stop_listening(), self.hide(), self.on_leave(self.chat), self.on_close()) and True)
-        self.connect("destroy", lambda *_: self.stop_listening())
+        self.connect("delete-event", lambda *_: (self.stop_listening(), self.be_quiet(), self.hide(), self.on_leave(self.chat), self.on_close()) and True)
+        self.connect("destroy", lambda *_: (self.stop_listening(), self.be_quiet()))
         self.connect("key-press-event", self.on_key)
         both = styled(Gtk.Box(), "joe", "big")
         self.add(both)
@@ -177,6 +180,7 @@ class Platform(Gtk.Window):
 
     def open_chat(self, chat):
         if not chat or chat["id"] != self.chat["id"]:
+            self.be_quiet()
             self.on_leave(self.chat)
         # The one that is being answered lives in memory, so don't open an older copy of it.
         live = self.talk.chat
@@ -298,6 +302,8 @@ class Platform(Gtk.Window):
                 link.remove(link.get_child())
                 link.add(text(f"[{number}] {source['title']}", expand=True))
                 made.add(link)
+            if message["role"] == "assistant" and speaking.possible():
+                made.add(self.speaker(message))
         if self.answering():
             made, self.live = self.bubble("assistant", self.talk.partial)
             self.live.face = made.get_children()[0]
@@ -306,6 +312,80 @@ class Platform(Gtk.Window):
         self.show_files()
         self.show_status()
         self.on_typing()
+
+    # --- Joe's voice ----------------------------------------------------------
+    def speaker(self, message):
+        made = icon_button("audio-volume-high-symbolic", lambda: self.read_aloud(message), "Read it aloud")
+        made.set_halign(Gtk.Align.START)
+        made.message = message
+        self.show_speaker(made)
+        return made
+
+    def show_speaker(self, made):
+        on = self.spoken is made.message
+        made.get_image().set_from_icon_name("media-playback-stop-symbolic" if on else "audio-volume-high-symbolic", Gtk.IconSize.MENU)
+        made.set_tooltip_text("Be quiet" if on else "Read it aloud")
+        made.get_accessible().set_name("Be quiet" if on else "Read it aloud")
+
+    def show_speakers(self):
+        for made in self.page.get_children():
+            for part in made.get_children() if isinstance(made, Gtk.Box) else ():
+                if hasattr(part, "message"):
+                    self.show_speaker(part)
+
+    def read_aloud(self, message):
+        """He only speaks when you ask for it. Click again to stop him."""
+        again = self.spoken is message
+        self.be_quiet()
+        if again:
+            return
+        if not speaking.can_speak():
+            self.get_voices()
+            return
+        name, parts = speaking.voice_for(message["text"]), speaking.aloud(message["text"])
+        if not name or not parts:
+            self.show_status("There is nothing to read aloud." if name else "I can only speak English, French and Arabic.")
+            return
+        if self.listening:
+            self.show_status("I'm listening to you. Click the microphone first.")
+            return
+
+        def ended(good):
+            def tell():
+                if self.speech is mine:
+                    self.be_quiet()
+                    if not good:
+                        self.show_status("Sorry, I lost my voice. Try again?")
+                return False
+            GLib.idle_add(tell)
+        try:
+            mine = self.speech = speaking.Speaking(name, parts, ended)
+        except (OSError, ValueError):
+            self.show_status("Sorry, I lost my voice. Try again?")
+            return
+        self.spoken = message
+        self.show_speakers()
+
+    def get_voices(self):
+        if not self.getting_voices:
+            self.getting_voices = "asked"
+            self.show_status(f"To speak, I need my voices: another {speaking.ROOM} MB from Hugging Face and PyPI. Click the speaker again to get them.")
+        elif self.getting_voices == "asked":
+            self.getting_voices = "busy"
+            self.show_status("Getting my voices...")
+            tell = lambda words: GLib.idle_add(lambda: self.show_status(f"Getting my voices: {words.strip()}") and False)
+
+            def done(ready):
+                self.getting_voices = None
+                self.show_status("I can speak now. Click the speaker again." if ready else
+                                 "I couldn't get my voices. To see why, type this in a terminal: python3 speaking.py")
+            in_background(lambda: speaking.install(tell) or True, done)
+
+    def be_quiet(self):
+        if self.speech:
+            self.speech.stop()
+        self.speech = self.spoken = None
+        self.show_speakers()
 
     def visit(self, url):
         if url.startswith(("http://", "https://")):
@@ -327,6 +407,9 @@ class Platform(Gtk.Window):
             self.listening.finish()
             self.microphone.set_sensitive(False)
             self.show_status("Writing it down...")
+        elif self.speech:  # or he would write down what he says himself
+            self.be_quiet()
+            self.listen()
         elif not brain.can_hear(ai.folder):
             self.get_ears(ai.folder)
         elif not listening.place(ai):
@@ -458,6 +541,7 @@ class Platform(Gtk.Window):
         if self.answering():
             self.talk.cancel()
             return
+        self.be_quiet()
         words = self.entry.get_buffer()
         line = words.get_text(*words.get_bounds(), False).strip()
         if not line:

@@ -49,6 +49,7 @@ There are two of him:
 | **Dark mode** | The **Look** button: light, dark, or dark by itself when the sun is down where you live |
 | **Arabic keyboard** | The **ع** button beside the chat box, or Ctrl+K. Click the letters, or type them with your own keys |
 | **Voice** | Click the microphone in the big window and speak: Joe writes it in the box, and you correct it before you send it. On this computer only, and for now on Linux |
+| **Speaking** | Click the speaker under an answer, and Joe reads it aloud in English, French or Arabic. On this computer only, on Linux |
 | **Languages** | Answers in the language you write in. Spelling mistakes get a red line |
 
 He looks up while he thinks, hums while he writes, and falls asleep when nothing happens.
@@ -139,6 +140,7 @@ python3 check.py                                      # Linux
 - Another name, city or manners: `python3 welcome.py`
 - Tavily search: put your key in `~/.config/joemascot/search-key`
 - A private copy of your chats on GitHub: `python3 history.py setup` (needs `git` and the `gh` program, logged in)
+- Linux: to hear Joe, click the speaker under an answer, or `python3 speaking.py` (450 MB more; on Ubuntu first `sudo apt install python3-venv pulseaudio-utils ffmpeg`)
 - Linux: to speak to Joe, `python3 brain.py ears` (1 GB more). He makes mistakes, mostly with names, so read it before you send it
 - Linux: French and Arabic spelling with `sudo apt install hunspell-fr hunspell-ar`, terminal Joe with `python3 hook.py install`,
   and eyes that follow the mouse everywhere with the small GNOME extension in `gnome/`
@@ -187,6 +189,7 @@ two windows, each only as big as what you see.
 | `visit.py`, `visitor.py`, `update.py` | Visits to friends, the visiting Joe, the update button |
 | `music.py`, `services.py` | Music, weather, to-do list, pomodoro |
 | `joe.py`, `hook.py`, `focus.py` | Terminal Joe, and knowing which tab you are in |
+| `speaking.py`, `say.py` | His voices, and the program that makes the sound |
 | `listening.py` | The microphone, and writing down what you say |
 | `system.py`, `brain.py` | What differs between Linux, Windows and macOS, and the choice of AI |
 | `welcome.py`, `me.py`, `launcher.py`, `check.py` | The first questions, your name and city, the app icon, the self-check |
@@ -227,7 +230,7 @@ branch `stable` there, and that is what **Update Joe** and the install lines use
 ## Tests
 
 ```
-python3 -m unittest test_desktop test_people test_hook test_listening
+python3 -m unittest test_desktop test_people test_hook test_listening test_speaking
 ```
 
 GitHub also installs and starts Joe on Windows, macOS and Ubuntu whenever the code changes.
@@ -239,6 +242,8 @@ The character belongs to its author and publishers. This is a free fan project, 
 connected to them, and nobody earns money with it. If you like the cat, read the manga or watch the series.
 
 The AI is [Qwen3.5](https://huggingface.co/Qwen) by Alibaba, run by [llama.cpp](https://github.com/ggml-org/llama.cpp).
+He listens with [Qwen3-ASR](https://huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF) and speaks with [Piper](https://huggingface.co/rhasspy/piper-voices). His voices come from free recordings:
+English from [OpenSLR 83](http://www.openslr.org/83/) (CC BY-SA 4.0), French from [SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0) and Arabic from [ClArTTS](https://www.clartts.com/) (CC BY 4.0).
 The weather comes from [Open-Meteo](https://open-meteo.com).
 
 ## License
